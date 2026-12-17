@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123b59">
+  <meta name="theme-color" content="#eaf6fb">
   <meta name="description" content="ZEVORA CHINA SOURCING helps overseas buyers source outdoor and lifestyle products from China through factory connections, quotation comparison, quality inspection coordination and order support.">
   <title>ZEVORA CHINA SOURCING | Your China Sourcing Partner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
@@ -25,10 +25,10 @@
       <span class="brand-mark">Z</span>
       <span class="brand-copy"><strong>ZEVORA</strong><small>CHINA SOURCING</small></span>
     </a>
-    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false">
+    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="main-nav">
       <span></span><span></span><span></span>
     </button>
-    <nav class="main-nav" aria-label="Main navigation">
+    <nav class="main-nav" id="main-nav" aria-label="Main navigation">
       <a href="#services">Services</a>
       <a href="#categories">Categories</a>
       <a href="#process">How It Works</a>
@@ -53,14 +53,11 @@
         </div>
       </div>
 
-      <div class="hero-visual" aria-label="Outdoor landscape and backpack product image">
-        <div class="hero-sun"></div>
-        <div class="hero-mountain mountain-back"></div>
-        <div class="hero-mountain mountain-mid"></div>
-        <div class="hero-mountain mountain-front"></div>
-        <div class="hero-product">
-          <img src="outdoor-backpack.webp" alt="Outdoor backpack product example" onerror="this.hidden=true">
+      <div class="hero-visual" aria-label="Outdoor backpack product image">
+        <div class="hero-photo">
+          <img src="outdoor-backpack.webp" alt="Outdoor backpack in a bright mountain setting">
         </div>
+        <div class="hero-sun"></div>
         <div class="hero-float-card"><span class="float-icon">↗</span><span><strong>Explore possibilities</strong><small>Source across categories</small></span></div>
         <div class="hero-stamp"><small>YOUR</small><strong>CHINA<br>SOURCING<br>PARTNER</strong><span>↗</span></div>
         <div class="hero-caption">BUILT AROUND YOUR SOURCING NEEDS</div>
@@ -93,26 +90,10 @@
         <p>Flexible sourcing support for buyers who want a clearer, more coordinated way to work with suppliers in China.</p>
       </div>
       <div class="service-grid">
-        <article class="service-card service-card-dark">
-          <span class="service-number">01</span><div class="service-icon">⌕</div>
-          <span class="service-label">SOURCE</span><h3>Factory<br>Connections</h3>
-          <p>Find and connect with manufacturers that match your product requirements.</p>
-        </article>
-        <article class="service-card">
-          <span class="service-number">02</span><div class="service-icon">⇄</div>
-          <span class="service-label">COMPARE</span><h3>Quotation<br>Comparison</h3>
-          <p>Review product options and quotations to help you evaluate suitable solutions.</p>
-        </article>
-        <article class="service-card">
-          <span class="service-number">03</span><div class="service-icon">✓</div>
-          <span class="service-label">CHECK</span><h3>Quality<br>Inspection</h3>
-          <p>Coordinate product checks and communicate quality requirements with suppliers.</p>
-        </article>
-        <article class="service-card">
-          <span class="service-number">04</span><div class="service-icon">⇢</div>
-          <span class="service-label">COORDINATE</span><h3>Order &amp; Shipping<br>Support</h3>
-          <p>Follow up on orders and coordinate shipping arrangements, including consolidated shipments when suitable.</p>
-        </article>
+        <article class="service-card service-card-featured"><span class="service-number">01</span><div class="service-icon">⌕</div><span class="service-label">SOURCE</span><h3>Factory<br>Connections</h3><p>Find and connect with manufacturers that match your product requirements.</p></article>
+        <article class="service-card"><span class="service-number">02</span><div class="service-icon">⇄</div><span class="service-label">COMPARE</span><h3>Quotation<br>Comparison</h3><p>Review product options and quotations to help you evaluate suitable solutions.</p></article>
+        <article class="service-card"><span class="service-number">03</span><div class="service-icon">✓</div><span class="service-label">CHECK</span><h3>Quality<br>Inspection</h3><p>Coordinate product checks and communicate quality requirements with suppliers.</p></article>
+        <article class="service-card"><span class="service-number">04</span><div class="service-icon">⇢</div><span class="service-label">COORDINATE</span><h3>Order &amp; Shipping<br>Support</h3><p>Follow up on orders and coordinate shipping arrangements, including consolidated shipments when suitable.</p></article>
       </div>
     </section>
 
@@ -122,43 +103,18 @@
         <p>Explore a range of outdoor products we can help you source from China. Product availability, specifications and order details are confirmed for each inquiry.</p>
       </div>
       <div class="category-grid">
-        <a class="category-card" href="#contact">
-          <img src="outdoor-clothing.webp.png" alt="Outdoor clothing and hiking footwear" loading="lazy">
-          <div class="category-overlay"><span>01 / WEAR &amp; EXPLORE</span><h3>Outdoor Clothing<br>&amp; Footwear</h3><b>Discuss your requirements ↗</b></div>
-        </a>
-        <a class="category-card" href="#contact">
-          <img src="outdoor-furniture.webp.png" alt="Outdoor furniture and folding camping chairs" loading="lazy">
-          <div class="category-overlay"><span>02 / RELAX OUTDOORS</span><h3>Outdoor Furniture</h3><b>Discuss your requirements ↗</b></div>
-        </a>
-        <a class="category-card" href="#contact">
-          <img src="outdoor-cooking.webp.png" alt="BBQ and outdoor cooking equipment" loading="lazy">
-          <div class="category-overlay"><span>03 / COOK OUTSIDE</span><h3>BBQ &amp; Outdoor<br>Cooking</h3><b>Discuss your requirements ↗</b></div>
-        </a>
-        <a class="category-card" href="#contact">
-          <img src="camping-tents.webp.png" alt="Camping tents and outdoor shelters" loading="lazy">
-          <div class="category-overlay"><span>04 / CAMP &amp; EXPLORE</span><h3>Tents &amp; Camping<br>Shelters</h3><b>Discuss your requirements ↗</b></div>
-        </a>
-        <a class="category-card" href="#contact">
-          <img src="hiking-measuring-instrument.webp" alt="One outdoor measuring instrument model in multiple colors" loading="lazy">
-          <div class="category-overlay"><span>05 / MEASURE &amp; EXPLORE</span><h3>Outdoor Measuring<br>Instruments</h3><b>Discuss your requirements ↗</b></div>
-        </a>
-        <a class="category-card" href="#contact">
-          <img src="outdoor-backpack.webp" alt="Outdoor hats and backpacks" loading="lazy">
-          <div class="category-overlay"><span>06 / PACK &amp; EXPLORE</span><h3>Outdoor Hats<br>&amp; Backpacks</h3><b>Discuss your requirements ↗</b></div>
-        </a>
+        <a class="category-card" href="#contact"><img src="outdoor-clothing.webp.png" alt="Outdoor clothing and hiking footwear" loading="lazy"><div class="category-overlay"><span>01 / WEAR &amp; EXPLORE</span><h3>Outdoor Clothing<br>&amp; Footwear</h3><b>Discuss your requirements ↗</b></div></a>
+        <a class="category-card" href="#contact"><img src="outdoor-furniture.webp.png" alt="Outdoor furniture and folding camping chairs" loading="lazy"><div class="category-overlay"><span>02 / RELAX OUTDOORS</span><h3>Outdoor Furniture</h3><b>Discuss your requirements ↗</b></div></a>
+        <a class="category-card" href="#contact"><img src="outdoor-cooking.webp.png" alt="BBQ and outdoor cooking equipment" loading="lazy"><div class="category-overlay"><span>03 / COOK OUTSIDE</span><h3>BBQ &amp; Outdoor<br>Cooking</h3><b>Discuss your requirements ↗</b></div></a>
+        <a class="category-card" href="#contact"><img src="camping-tents.webp.png" alt="Camping tents and outdoor shelters" loading="lazy"><div class="category-overlay"><span>04 / CAMP &amp; EXPLORE</span><h3>Tents &amp; Camping<br>Shelters</h3><b>Discuss your requirements ↗</b></div></a>
+        <a class="category-card" href="#contact"><img src="hiking-measuring-instrument.webp" alt="One outdoor measuring instrument model shown in multiple colors" loading="lazy"><div class="category-overlay"><span>05 / MEASURE &amp; EXPLORE</span><h3>Outdoor Measuring<br>Instruments</h3><b>Discuss your requirements ↗</b></div></a>
+        <a class="category-card" href="#contact"><img src="outdoor-backpack.webp" alt="Outdoor hats and backpacks" loading="lazy"><div class="category-overlay"><span>06 / PACK &amp; EXPLORE</span><h3>Outdoor Hats<br>&amp; Backpacks</h3><b>Discuss your requirements ↗</b></div></a>
       </div>
-      <div class="category-note">
-        <span class="note-symbol">＋</span>
-        <div><h3>Have another product in mind?</h3><p>Tell us what you're looking for. We can explore sourcing options across our wider factory network.</p></div>
-        <a class="arrow-link" href="#contact">Share your product brief <span>↗</span></a>
-      </div>
+      <div class="category-note"><span class="note-symbol">＋</span><div><h3>Have another product in mind?</h3><p>Tell us what you're looking for. We can explore sourcing options across our wider factory network.</p></div><a class="arrow-link" href="#contact">Share your product brief <span>↗</span></a></div>
     </section>
 
     <section class="process section-pad" id="process">
-      <div class="section-heading">
-        <div><div class="section-kicker">HOW IT WORKS</div><h2>A clearer path<br>from inquiry to order.</h2></div>
-        <p>Every project is different. We keep the process practical and confirm the details with you at each stage.</p>
-      </div>
+      <div class="section-heading"><div><div class="section-kicker">HOW IT WORKS</div><h2>A clearer path<br>from inquiry to order.</h2></div><p>Every project is different. We keep the process practical and confirm the details with you at each stage.</p></div>
       <div class="process-grid">
         <article><span>01</span><h3>Share your requirements</h3><p>Tell us the product, target specifications, quantity and destination market.</p></article>
         <article><span>02</span><h3>Explore sourcing options</h3><p>We identify potential suppliers and gather information for your review.</p></article>
@@ -168,11 +124,7 @@
     </section>
 
     <section class="why-section">
-      <div class="why-copy">
-        <div class="section-kicker">WHY WORK WITH ZEVORA</div>
-        <h2>Many products.<br><span>One sourcing partner.</span></h2>
-        <p>Instead of managing every supplier conversation on your own, work with one sourcing contact to help organize product inquiries, supplier communication and order details.</p>
-      </div>
+      <div class="why-copy"><div class="section-kicker">WHY WORK WITH ZEVORA</div><h2>Many products.<br><span>One sourcing partner.</span></h2><p>Instead of managing every supplier conversation on your own, work with one sourcing contact to help organize product inquiries, supplier communication and order details.</p></div>
       <div class="why-points">
         <div><b>01</b><span><strong>Broad product coverage</strong><small>Outdoor and lifestyle categories through a network of factory resources.</small></span></div>
         <div><b>02</b><span><strong>Practical supplier coordination</strong><small>Support with communication, quotations and order follow-up.</small></span></div>
@@ -181,29 +133,20 @@
     </section>
 
     <section class="contact section-pad" id="contact">
-      <div class="contact-copy">
-        <div class="section-kicker">LET'S START A CONVERSATION</div>
-        <h2>What are you<br><em>looking to source?</em></h2>
-        <p>Send us your product requirements. We’ll review the details and explore possible sourcing options with you.</p>
-        <div class="contact-note"><span>✉</span><span><strong>Prefer email?</strong><small>Use the inquiry form and your email app will open with your details.</small></span></div>
-      </div>
+      <div class="contact-copy"><div class="section-kicker">LET'S START A CONVERSATION</div><h2>What are you<br><em>looking to source?</em></h2><p>Send us your product requirements. We’ll review the details and explore possible sourcing options with you.</p><div class="contact-note"><span>✉</span><span><strong>Prefer email?</strong><small>Your email application will open with your inquiry details ready to send.</small></span></div></div>
       <form class="inquiry-form" id="inquiry-form">
-        <label for="name">Your name</label><input id="name" name="name" type="text" placeholder="Name" required>
-        <label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@company.com" required>
+        <label for="name">Your name</label><input id="name" name="name" type="text" placeholder="Name" autocomplete="name" required>
+        <label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required>
         <label for="product">What products are you looking for?</label><input id="product" name="product" type="text" placeholder="e.g. outdoor backpacks, camping chairs" required>
         <label for="details">Project details <span>(optional)</span></label><textarea id="details" name="details" rows="4" placeholder="Quantity, specifications, target market or other requirements"></textarea>
         <button class="button button-orange form-submit" type="submit">Prepare inquiry email <span>↗</span></button>
-        <p class="form-note" id="form-note">This form prepares an email in your own email application. It does not submit information to a website server.</p>
+        <p class="form-note" id="form-note">This form opens your email application. It does not send information to a website server.</p>
       </form>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="footer-main">
-      <a class="brand brand-footer" href="#home"><span class="brand-mark">Z</span><span class="brand-copy"><strong>ZEVORA</strong><small>CHINA SOURCING</small></span></a>
-      <p>Your China sourcing partner.<br>Multiple products. Coordinated sourcing.</p>
-      <a class="footer-top" href="#home">BACK TO TOP ↑</a>
-    </div>
+    <div class="footer-main"><a class="brand brand-footer" href="#home"><span class="brand-mark">Z</span><span class="brand-copy"><strong>ZEVORA</strong><small>CHINA SOURCING</small></span></a><p>Your China sourcing partner.<br>Multiple products. Coordinated sourcing.</p><a class="footer-top" href="#home">BACK TO TOP ↑</a></div>
     <div class="footer-bottom"><span>© <span id="year"></span> ZEVORA CHINA SOURCING. All rights reserved.</span><span>China Sourcing · Outdoor &amp; Lifestyle Products</span></div>
   </footer>
 </body>

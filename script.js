@@ -1,21 +1,29 @@
-// ZEVORA CHINA SOURCING — navigation and inquiry form
+// ZEVORA CHINA SOURCING interactions
 document.addEventListener("DOMContentLoaded", () => {
-  const menuButton = document.querySelector(".menu-toggle");
-  const navigation = document.querySelector(".main-nav");
+  const menuToggle = document.querySelector(".menu-toggle");
+  const mainNav = document.querySelector(".main-nav");
 
-  if (menuButton && navigation) {
-    menuButton.addEventListener("click", () => {
-      const isOpen = navigation.classList.toggle("is-open");
-      menuButton.setAttribute("aria-expanded", String(isOpen));
-      menuButton.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+  if (menuToggle && mainNav) {
+    menuToggle.addEventListener("click", () => {
+      const isOpen = mainNav.classList.toggle("is-open");
+      menuToggle.setAttribute("aria-expanded", String(isOpen));
+      menuToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
     });
 
-    navigation.querySelectorAll("a").forEach((link) => {
+    mainNav.querySelectorAll("a").forEach((link) => {
       link.addEventListener("click", () => {
-        navigation.classList.remove("is-open");
-        menuButton.setAttribute("aria-expanded", "false");
-        menuButton.setAttribute("aria-label", "Open navigation");
+        mainNav.classList.remove("is-open");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Open navigation");
       });
+    });
+
+    document.addEventListener("click", (event) => {
+      if (!mainNav.contains(event.target) && !menuToggle.contains(event.target)) {
+        mainNav.classList.remove("is-open");
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Open navigation");
+      }
     });
   }
 
@@ -23,30 +31,38 @@ document.addEventListener("DOMContentLoaded", () => {
   if (year) year.textContent = new Date().getFullYear();
 
   const form = document.getElementById("inquiry-form");
+  const formNote = document.getElementById("form-note");
+
+  // IMPORTANT: Replace this with your real business email address.
+  const businessEmail = "YOUR_EMAIL_HERE";
+
   if (form) {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
 
-      // Replace this placeholder with your real business email before publishing.
-      const recipient = "YOUR_EMAIL_HERE";
-      if (recipient === "YOUR_EMAIL_HERE") {
-        const note = document.getElementById("form-note");
-        if (note) {
-          note.textContent = "The website layout is ready. Before using this form, open script.js and replace YOUR_EMAIL_HERE with your business email address.";
-          note.classList.add("form-note-warning");
+      if (!form.reportValidity()) return;
+
+      if (businessEmail === "YOUR_EMAIL_HERE" || !businessEmail.includes("@")) {
+        if (formNote) {
+          formNote.textContent = "The inquiry form is not ready yet. Please add your business email address in script.js.";
+          formNote.classList.add("form-note-error");
         }
         return;
       }
 
       const data = new FormData(form);
-      const subject = encodeURIComponent("Sourcing Inquiry - " + data.get("product"));
-      const body = encodeURIComponent(
-        "Name: " + data.get("name") + "\n" +
-        "Email: " + data.get("email") + "\n" +
-        "Products: " + data.get("product") + "\n\n" +
-        "Project details:\n" + (data.get("details") || "Not provided")
-      );
-      window.location.href = `mailto:${recipient}?subject=${subject}&body=${body}`;
+      const subject = `Sourcing Inquiry - ${data.get("product")}`;
+      const body = [
+        `Name: ${data.get("name")}`,
+        `Email: ${data.get("email")}`,
+        `Products: ${data.get("product")}`,
+        "",
+        "Project details:",
+        data.get("details") || "Not provided"
+      ].join("\n");
+
+      const mailto = `mailto:${businessEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.location.href = mailto;
     });
   }
 });
