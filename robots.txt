@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://zevoracn.github.io/zevora-cnsourcing/sitemap.xml
+Sitemap: https://zevoracn.github.io/zinbear-crystal/sitemap.xml
