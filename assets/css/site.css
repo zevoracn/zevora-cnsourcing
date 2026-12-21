@@ -921,3 +921,33 @@ h1 em, h2 em {
 #product-detail strong {
   font-family: inherit;
 }
+/* Product detail - reduce all text by 2px */
+#product-detail {
+  font-size: 14px;
+}
+
+#product-detail h1 {
+  font-size: clamp(28px, calc(3.5vw - 2px), 40px);
+}
+
+#product-detail h3 {
+  font-size: 13px;
+}
+
+#product-detail h4 {
+  font-size: 11px;
+}
+
+#product-detail p,
+#product-detail li,
+#product-detail .detail-content {
+  font-size: 12px;
+}
+
+#product-detail .eyebrow {
+  font-size: 10px;
+}
+
+#product-detail .detail-inquiry {
+  font-size: 14px;
+}
