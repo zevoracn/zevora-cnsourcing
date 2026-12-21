@@ -8,7 +8,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 const URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
 
 // Replace with your Supabase Publishable Key.
-// Never put the Service Role Key in this file.
+// NEVER use the Service Role Key here.
 const KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
 
 const sb = createClient(URL, KEY);
@@ -23,12 +23,8 @@ const tables = {
   customers: {
     title: "Customers",
     cols: [
-      "name",
-      "country",
-      "email",
-      "company_name",
-      "whatsapp",
-      "phone"
+      "name", "country", "email",
+      "company_name", "whatsapp", "phone"
     ],
     fields: [
       ["name", "Name", "text", 1],
@@ -47,13 +43,13 @@ const tables = {
   customer_inquiries: {
     title: "Inquiries",
     cols: [
-  "created_at",
-  "customer_name",
-  "customer_email",
-  "products",
-  "status",
-  "source"
-],
+      "created_at",
+      "customer_name",
+      "customer_email",
+      "products",
+      "status",
+      "source"
+    ],
     fields: [
       ["customer_id", "Customer", "customer_select", 1],
       ["products", "Products", "text", 1],
@@ -68,10 +64,7 @@ const tables = {
   products: {
     title: "Products",
     cols: [
-      "name",
-      "category",
-      "is_published",
-      "created_at"
+      "name", "category", "is_published", "created_at"
     ],
     fields: [
       ["name", "Product name", "text", 1],
@@ -89,11 +82,7 @@ const tables = {
   suppliers: {
     title: "Suppliers",
     cols: [
-      "name",
-      "country",
-      "contact_name",
-      "email",
-      "status"
+      "name", "country", "contact_name", "email", "status"
     ],
     fields: [
       ["name", "Supplier / factory", "text", 1],
@@ -139,11 +128,7 @@ const tables = {
   quotations: {
     title: "Quotations",
     cols: [
-      "quote_no",
-      "customer_id",
-      "status",
-      "currency",
-      "valid_until"
+      "quote_no", "customer_id", "status", "currency", "valid_until"
     ],
     fields: [
       ["quote_no", "Quote number", "text", 1],
@@ -181,11 +166,7 @@ const tables = {
   orders: {
     title: "Orders",
     cols: [
-      "order_no",
-      "customer_id",
-      "status",
-      "currency",
-      "total_amount"
+      "order_no", "customer_id", "status", "currency", "total_amount"
     ],
     fields: [
       ["order_no", "Order number", "text", 1],
@@ -268,16 +249,21 @@ function fieldLabel(key) {
 }
 
 function setButtonLoading(button, loading, originalText) {
+  if (!button) return;
   button.disabled = loading;
   button.textContent = loading ? "Saving..." : originalText;
 }
 
 
 /* ========================================
-   5. AUTHENTICATION
+   5. AUTHENTICATION INITIALIZATION
 ======================================== */
 
 async function boot() {
+  // Always keep the admin interface hidden initially.
+  $("#app").hidden = true;
+  $("#login-panel").hidden = false;
+
   if (!URL || KEY.startsWith("YOUR_")) {
     showLoginMessage(
       "Please configure your Supabase Publishable Key in admin.js."
@@ -314,8 +300,7 @@ $("#login-form").addEventListener("submit", async event => {
 
   const originalText = button?.textContent || "Sign in";
 
-  if (button) setButtonLoading(button, true, originalText);
-
+  setButtonLoading(button, true, originalText);
   showLoginMessage("");
 
   const form = new FormData(event.currentTarget);
@@ -338,13 +323,13 @@ $("#login-form").addEventListener("submit", async event => {
     console.error("Login error:", error);
     showLoginMessage(error.message || "Login failed.");
   } finally {
-    if (button) setButtonLoading(button, false, originalText);
+    setButtonLoading(button, false, originalText);
   }
 });
 
 
 /* ========================================
-   7. ROLE VERIFICATION
+   7. ROLE VERIFICATION AND APP DISPLAY
 ======================================== */
 
 async function showApp() {
@@ -413,7 +398,11 @@ $("#sign-out").addEventListener("click", async () => {
   }
 
   user = null;
-  location.reload();
+
+  $("#app").hidden = true;
+  $("#login-panel").hidden = false;
+
+  showLoginMessage("");
 });
 
 
@@ -526,7 +515,6 @@ async function render() {
 
   area.innerHTML = `
     <div class="data-panel">
-
       <div class="panel-head">
         <h2>${esc(cfg.title)}</h2>
 
@@ -563,26 +551,26 @@ async function render() {
           </tbody>
         </table>
       </div>
-
     </div>
   `;
 
   let query = sb.from(current).select("*");
 
-if (current === "customer_inquiries") {
-  query = sb
-    .from("customer_inquiries")
-    .select(`
-      *,
-      customer:customers (
-        name,
-        email,
-        country
-      )
-    `);
-}
+  // Display customer name and email in the inquiry list.
+  if (current === "customer_inquiries") {
+    query = sb
+      .from("customer_inquiries")
+      .select(`
+        *,
+        customer:customers (
+          name,
+          email,
+          country
+        )
+      `);
+  }
 
-const { data, error } = await query.limit(250);
+  const { data, error } = await query.limit(250);
 
   if (error) {
     $("#rows").innerHTML = `
@@ -596,14 +584,13 @@ const { data, error } = await query.limit(250);
   }
 
   currentRows = (data || []).map(row => ({
-  ...row,
+    ...row,
+    customer_name: row.customer?.name || "—",
+    customer_email: row.customer?.email || "—",
+    customer_country: row.customer?.country || "—"
+  }));
 
-  customer_name: row.customer?.name || "—",
-  customer_email: row.customer?.email || "—",
-  customer_country: row.customer?.country || "—"
-}));
-
-  // Sort locally only when a created_at value exists.
+  // Sort locally only when created_at exists.
   currentRows.sort((a, b) => {
     return String(b.created_at || "").localeCompare(
       String(a.created_at || "")
@@ -613,11 +600,11 @@ const { data, error } = await query.limit(250);
   drawRows(currentRows, cfg);
 
   $("#search").addEventListener("input", event => {
-    const query = event.target.value.trim().toLowerCase();
+    const searchText = event.target.value.trim().toLowerCase();
 
     const filtered = currentRows.filter(row =>
       cfg.cols.some(col =>
-        String(row[col] ?? "").toLowerCase().includes(query)
+        String(row[col] ?? "").toLowerCase().includes(searchText)
       )
     );
 
@@ -696,7 +683,7 @@ function drawRows(rows, cfg) {
 
 
 /* ========================================
-   13. EDITOR
+   13. ADD / EDIT RECORD
 ======================================== */
 
 async function openEditor(row, cfg) {
@@ -725,7 +712,7 @@ async function openEditor(row, cfg) {
     const [key, label, type, required, options] = field;
     const value = row?.[key] ?? "";
 
-    // Customer dropdown
+    // Customer dropdown.
     if (type === "customer_select") {
       return `
         <label class="wide">
@@ -768,6 +755,7 @@ async function openEditor(row, cfg) {
       return `
         <label>
           ${esc(label)}
+
           <select
             name="${esc(key)}"
             ${required ? "required" : ""}
@@ -786,31 +774,33 @@ async function openEditor(row, cfg) {
     }
 
     if (type === "textarea") {
+      let textareaValue = value;
+
+      if (key === "images" && Array.isArray(value)) {
+        textareaValue = value.join("\n");
+      }
+
       return `
         <label class="wide">
           ${esc(label)}
+
           <textarea
             name="${esc(key)}"
             rows="3"
             ${required ? "required" : ""}
-          >${esc(value)}</textarea>
+          >${esc(textareaValue)}</textarea>
         </label>
       `;
-    }
-
-    let inputValue = value;
-
-    if (key === "images" && Array.isArray(value)) {
-      inputValue = value.join("\n");
     }
 
     return `
       <label>
         ${esc(label)}
+
         <input
           name="${esc(key)}"
           type="${esc(type)}"
-          value="${esc(inputValue)}"
+          value="${esc(value)}"
           ${required ? "required" : ""}
           ${type === "number" ? 'step="any"' : ""}
         >
@@ -906,6 +896,7 @@ async function openEditor(row, cfg) {
         obj[key] = value === "" ? null : value;
       }
 
+      // Generate product slug when it is empty.
       if (current === "products" && !obj.slug) {
         obj.slug = String(obj.name || "")
           .toLowerCase()
@@ -934,199 +925,6 @@ async function openEditor(row, cfg) {
     } catch (error) {
       console.error("Save record error:", error);
       message.textContent = error.message || "Unable to save record.";
-
-    } finally {
-      isSaving = false;
-
-      if (modal.isConnected) {
-        setButtonLoading(saveButton, false, "Save record");
-      }
-    }
-  };
-}
-
-    if (type === "select") {
-      return `
-        <label>
-          ${esc(label)}
-
-          <select
-            name="${esc(key)}"
-            ${required ? "required" : ""}
-          >
-            ${options.map(option => `
-              <option
-                value="${esc(option)}"
-                ${String(value) === option ? "selected" : ""}
-              >
-                ${esc(option)}
-              </option>
-            `).join("")}
-          </select>
-        </label>
-      `;
-    }
-
-    if (type === "textarea") {
-      return `
-        <label class="wide">
-          ${esc(label)}
-
-          <textarea
-            name="${esc(key)}"
-            rows="3"
-            ${required ? "required" : ""}
-          >${esc(value)}</textarea>
-        </label>
-      `;
-    }
-
-    return `
-      <label>
-        ${esc(label)}
-
-        <input
-          name="${esc(key)}"
-          type="${esc(type)}"
-          value="${esc(value)}"
-          ${required ? "required" : ""}
-          ${type === "number" ? 'step="any"' : ""}
-        >
-      </label>
-    `;
-  }).join("");
-
-  modal.innerHTML = `
-    <div class="modal-card">
-
-      <h2>
-        ${row ? "Edit" : "Add"} ${esc(cfg.title)}
-      </h2>
-
-      <form class="modal-form">
-        ${fieldsHTML}
-      </form>
-
-      <div class="modal-actions">
-        <button
-          class="small-btn"
-          type="button"
-          data-cancel
-        >
-          Cancel
-        </button>
-
-        <button
-          class="btn btn-orange"
-          type="button"
-          data-save
-        >
-          Save record
-        </button>
-      </div>
-
-      <p class="form-message" id="modal-message"></p>
-
-    </div>
-  `;
-
-  document.body.append(modal);
-
-  const form = modal.querySelector("form");
-  const saveButton = modal.querySelector("[data-save]");
-  const message = modal.querySelector("#modal-message");
-
-  modal.querySelector("[data-cancel]").onclick = () => {
-    modal.remove();
-  };
-
-  saveButton.onclick = async () => {
-    if (isSaving) return;
-
-    if (!form.reportValidity()) return;
-
-    isSaving = true;
-    setButtonLoading(saveButton, true, "Save record");
-    message.textContent = "";
-
-    try {
-      const obj = {};
-
-      for (const field of cfg.fields) {
-        const [key, , type] = field;
-        const element = form.elements[key];
-
-        if (!element) continue;
-
-        if (type === "checkbox") {
-          obj[key] = element.checked;
-          continue;
-        }
-
-        let value = element.value.trim();
-
-        if (type === "number") {
-          obj[key] = value === "" ? null : Number(value);
-
-          if (
-            obj[key] !== null &&
-            !Number.isFinite(obj[key])
-          ) {
-            throw new Error(`${field[1]} must be a valid number.`);
-          }
-
-          continue;
-        }
-
-        if (value === "") {
-          obj[key] = null;
-          continue;
-        }
-
-        if (key === "images") {
-          obj[key] = value
-            .split("\n")
-            .map(item => item.trim())
-            .filter(Boolean);
-
-          continue;
-        }
-
-        obj[key] = value;
-      }
-
-      // Generate product slug when it is empty.
-      if (current === "products" && !obj.slug) {
-        obj.slug = String(obj.name || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "");
-      }
-
-      let result;
-
-      if (row) {
-        result = await sb
-          .from(current)
-          .update(obj)
-          .eq("id", row.id);
-      } else {
-        result = await sb
-          .from(current)
-          .insert(obj);
-      }
-
-      if (result.error) throw result.error;
-
-      modal.remove();
-
-      await render();
-
-    } catch (error) {
-      console.error("Save record error:", error);
-
-      message.textContent =
-        error.message || "Unable to save record.";
 
     } finally {
       isSaving = false;
