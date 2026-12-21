@@ -47,12 +47,13 @@ const tables = {
   customer_inquiries: {
     title: "Inquiries",
     cols: [
-      "created_at",
-      "customer_id",
-      "products",
-      "status",
-      "source"
-    ],
+  "created_at",
+  "customer_name",
+  "customer_email",
+  "products",
+  "status",
+  "source"
+],
     fields: [
       ["customer_id", "Customer ID (UUID)", "text", 1],
       ["products", "Products", "text", 1],
