@@ -208,6 +208,7 @@ if (grid) {
 }
 
 
+
 /* ========================================
    5. PRODUCT DETAIL PAGE
 ======================================== */
@@ -216,6 +217,54 @@ const detail = $("#product-detail");
 
 if (detail) {
   const id = new URLSearchParams(location.search).get("id");
+
+  // Format product content
+  function formatProductText(value) {
+    const lines = String(value || "")
+      .replace(/\r\n/g, "\n")
+      .split("\n")
+      .map(line => line.trim())
+      .filter(Boolean);
+
+    let html = "";
+    let listOpen = false;
+
+    const closeList = () => {
+      if (listOpen) {
+        html += "</ul>";
+        listOpen = false;
+      }
+    };
+
+    lines.forEach(line => {
+      const content = escapeHtml(line).replace(
+        /\*\*(.+?)\*\*/g,
+        "<strong>$1</strong>"
+      );
+
+      // Section heading
+      if (/^\*\*.+\*\*$/.test(line)) {
+        closeList();
+        html += `<h4>${content.replace(/\*\*/g, "")}</h4>`;
+      }
+      // Bullet points
+      else if (/^[-•]\s+/.test(line)) {
+        if (!listOpen) {
+          html += "<ul>";
+          listOpen = true;
+        }
+        html += `<li>${content.replace(/^[-•]\s+/, "")}</li>`;
+      }
+      // Normal text
+      else {
+        closeList();
+        html += `<p>${content}</p>`;
+      }
+    });
+
+    closeList();
+    return html;
+  }
 
   try {
     if (!id || SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")) {
@@ -245,14 +294,12 @@ if (detail) {
     detail.innerHTML = `
       <div class="detail-grid">
 
-        <div>
+        <div class="detail-image">
           ${
             p.images?.[0]
-              ? `<img
-                  src="${escapeHtml(p.images[0])}"
-                  alt="${escapeHtml(p.name)}"
-                >`
-              : ""
+              ? `<img src="${escapeHtml(p.images[0])}"
+                     alt="${escapeHtml(p.name)}">`
+              : `<div class="detail-image-placeholder">ZEVORA</div>`
           }
         </div>
 
@@ -264,29 +311,37 @@ if (detail) {
 
           <h1>${escapeHtml(p.name)}</h1>
 
-          <p>${escapeHtml(p.description || "")}</p>
+          <p class="detail-description">
+            ${escapeHtml(p.description || "")}
+          </p>
 
-          <div class="detail-meta">
+          <div class="detail-sections">
 
-            <p>
-              <b>Materials:</b>
-              ${escapeHtml(p.materials || "To be confirmed")}
-            </p>
+            <section class="detail-section">
+              <h3>Materials</h3>
+              <div class="detail-content">
+                ${formatProductText(p.materials || "To be confirmed")}
+              </div>
+            </section>
 
-            <p>
-              <b>Specifications:</b>
-              ${escapeHtml(p.specifications || "Available upon inquiry")}
-            </p>
+            <section class="detail-section">
+              <h3>Specifications</h3>
+              <div class="detail-content">
+                ${formatProductText(p.specifications || "Available upon inquiry")}
+              </div>
+            </section>
 
-            <p>
-              <b>Options:</b>
-              ${escapeHtml(p.available_options || "Please contact us")}
-            </p>
+            <section class="detail-section">
+              <h3>Options</h3>
+              <div class="detail-content">
+                ${formatProductText(p.available_options || "Please contact us")}
+              </div>
+            </section>
 
           </div>
 
           <a
-            class="btn btn-orange"
+            class="btn btn-orange detail-inquiry"
             href="index.html#contact"
             data-inquiry="${escapeHtml(p.name)}"
           >
@@ -297,14 +352,9 @@ if (detail) {
       </div>
     `;
 
-    detail
-      .querySelector("[data-inquiry]")
-      ?.addEventListener("click", () => {
-        sessionStorage.setItem(
-          "zevora-inquiry-product",
-          p.name
-        );
-      });
+    detail.querySelector("[data-inquiry]")?.addEventListener("click", () => {
+      sessionStorage.setItem("zevora-inquiry-product", p.name);
+    });
 
   } catch (error) {
     console.error("Product detail loading error:", error);
