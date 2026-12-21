@@ -68,7 +68,7 @@ const tables = {
     ],
     fields: [
       ["name", "Product name", "text", 1],
-      ["slug", "Slug", "text", 1],
+      ["slug", "Slug (optional)", "text"],
       ["category", "Category", "text", 1],
       ["description", "Description", "textarea"],
       ["specifications", "Specifications", "textarea"],
@@ -1172,11 +1172,15 @@ async function openEditor(row, cfg) {
       }
 
       // Generate product slug when empty.
-      if (current === "products" && !obj.slug) {
-        obj.slug = String(obj.name || "")
+      // Manual slug takes priority.
+      if (current === "products") {
+        const manualSlug = String(obj.slug || "").trim();
+
+        obj.slug = manualSlug || String(obj.name || "")
           .toLowerCase()
+          .trim()
           .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "");
+          .replace(/^-+|-+$/g, "");
       }
 
       let result;
