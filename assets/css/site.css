@@ -951,3 +951,72 @@ h1 em, h2 em {
 #product-detail .detail-inquiry {
   font-size: 14px;
 }
+/* Product detail - reduce spacing */
+#product-detail {
+  padding-top: 35px;
+  padding-bottom: 50px;
+}
+
+.detail-grid {
+  gap: 35px;
+}
+
+.detail-copy h1 {
+  margin: 8px 0 12px;
+}
+
+.detail-description {
+  margin-bottom: 18px;
+  line-height: 1.6;
+}
+
+.detail-sections {
+  gap: 9px;
+}
+
+.detail-section {
+  padding: 14px 18px;
+}
+
+.detail-section h3 {
+  margin-bottom: 8px;
+}
+
+.detail-content {
+  line-height: 1.5;
+}
+
+.detail-content p {
+  margin: 3px 0;
+}
+
+.detail-content h4 {
+  margin: 9px 0 4px;
+}
+
+.detail-content ul {
+  margin: 3px 0 6px;
+}
+
+.detail-content li {
+  margin: 2px 0;
+}
+
+.detail-inquiry {
+  margin-top: 16px;
+}
+
+@media (max-width: 800px) {
+  #product-detail {
+    padding-top: 20px;
+    padding-bottom: 35px;
+  }
+
+  .detail-grid {
+    gap: 20px;
+  }
+
+  .detail-section {
+    padding: 12px 15px;
+  }
+}
