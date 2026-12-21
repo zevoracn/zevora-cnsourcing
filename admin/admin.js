@@ -567,10 +567,22 @@ async function render() {
     </div>
   `;
 
-  const { data, error } = await sb
-    .from(current)
-    .select("*")
-    .limit(250);
+  let query = sb.from(current).select("*");
+
+if (current === "customer_inquiries") {
+  query = sb
+    .from("customer_inquiries")
+    .select(`
+      *,
+      customer:customers (
+        name,
+        email,
+        country
+      )
+    `);
+}
+
+const { data, error } = await query.limit(250);
 
   if (error) {
     $("#rows").innerHTML = `
@@ -583,7 +595,13 @@ async function render() {
     return;
   }
 
-  currentRows = data || [];
+  currentRows = (data || []).map(row => ({
+  ...row,
+
+  customer_name: row.customer?.name || "—",
+  customer_email: row.customer?.email || "—",
+  customer_country: row.customer?.country || "—"
+}));
 
   // Sort locally only when a created_at value exists.
   currentRows.sort((a, b) => {
