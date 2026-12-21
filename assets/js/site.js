@@ -104,6 +104,7 @@ form?.addEventListener("submit", async (event) => {
   }
 });
 
+
 /* ========================================
    4. PRODUCT LIST PAGE
 ======================================== */
@@ -116,7 +117,7 @@ if (grid) {
 
   let products = [];
 
-  // Render product cards
+  // Render simple product cards
   const render = () => {
     const q = (search?.value || "").toLowerCase().trim();
     const c = category?.value || "";
@@ -139,39 +140,30 @@ if (grid) {
       ? filtered.map((p) => `
         <article class="product-card">
           <a href="product.html?id=${encodeURIComponent(p.id)}">
-
-            ${
-              p.images?.[0]
-                ? `<img
-                    src="${escapeHtml(p.images[0])}"
-                    alt="${escapeHtml(p.name)}"
-                    onerror="this.style.display='none'"
-                  >`
-                : ""
-            }
-
-            <div>
-              <small>${escapeHtml(p.category || "Product")}</small>
-
-              <h3>${escapeHtml(p.name)}</h3>
-
-              <p>${escapeHtml(p.description || "")}</p>
-
-              <span>View details ↗</span>
+            <div class="product-image">
+              ${
+                p.images?.[0]
+                  ? `<img
+                      src="${escapeHtml(p.images[0])}"
+                      alt="${escapeHtml(p.name)}"
+                      onerror="this.style.display='none'"
+                    >`
+                  : `<div class="product-image-placeholder">ZEVORA</div>`
+              }
             </div>
 
+            <h3>${escapeHtml(p.name)}</h3>
           </a>
         </article>
       `).join("")
       : `
         <div class="empty-state">
           No published products found.
-          Send us an inquiry and we can help source what you need.
         </div>
       `;
   };
 
-  // Load published products from Supabase
+  // Load published products
   try {
     if (SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")) {
       throw new Error("Supabase Publishable Key is not configured.");
@@ -211,10 +203,10 @@ if (grid) {
     `;
   }
 
-  // Search and category events
   search?.addEventListener("input", render);
   category?.addEventListener("change", render);
 }
+
 
 /* ========================================
    5. PRODUCT DETAIL PAGE
