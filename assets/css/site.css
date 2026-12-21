@@ -427,3 +427,13 @@ body {
     font-size: 12px;
   }
 }
+
+/* Remove green background from product images */
+.product-image {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+.product-card .product-image img {
+  background: transparent !important;
+}
