@@ -27,7 +27,7 @@ create unique index if not exists customers_email_lower_uidx on public.customers
 
 create table if not exists public.customer_inquiries (
   id uuid primary key default gen_random_uuid(),
-  customer_id uuid not null references public.customers(id) on delete cascade,
+  customer_id uuid not null references public.customers(id) on delete restrict,
   products text not null,
   project_details text,
   status text not null default 'new' check (status in ('new','reviewing','quoted','won','lost')),
