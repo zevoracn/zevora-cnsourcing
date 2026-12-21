@@ -248,10 +248,49 @@ function fieldLabel(key) {
     .replace(/\b\w/g, char => char.toUpperCase());
 }
 
-function setButtonLoading(button, loading, originalText) {
-  if (!button) return;
-  button.disabled = loading;
-  button.textContent = loading ? "Saving..." : originalText;
+/* ========================================
+   PRODUCT IMAGE UPLOAD
+======================================== */
+
+async function uploadProductImages(files) {
+  const uploadedUrls = [];
+
+  for (const file of files) {
+    // Only allow image files.
+    if (!file.type.startsWith("image/")) {
+      throw new Error(`${file.name} is not an image file.`);
+    }
+
+    // Limit each image to 6 MB.
+    if (file.size > 6 * 1024 * 1024) {
+      throw new Error(`${file.name} exceeds the 6 MB limit.`);
+    }
+
+    const safeName = file.name
+      .normalize("NFKD")
+      .replace(/[^a-zA-Z0-9._-]/g, "-");
+
+    const filePath =
+      `products/${user.id}/${crypto.randomUUID()}-${safeName}`;
+
+    const { error } = await sb.storage
+      .from("product-images")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        contentType: file.type,
+        upsert: false
+      });
+
+    if (error) throw error;
+
+    const { data } = sb.storage
+      .from("product-images")
+      .getPublicUrl(filePath);
+
+    uploadedUrls.push(data.publicUrl);
+  }
+
+  return uploadedUrls;
 }
 
 
