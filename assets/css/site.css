@@ -911,3 +911,13 @@ h1 em, h2 em {
 
   .product-cta p { font-size: 12px; }
 }
+/* Product detail font */
+#product-detail,
+#product-detail h1,
+#product-detail h3,
+#product-detail h4,
+#product-detail p,
+#product-detail li,
+#product-detail strong {
+  font-family: inherit;
+}
