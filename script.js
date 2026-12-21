@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const formNote = document.getElementById("form-note");
 
   // IMPORTANT: Replace this with your real business email address.
-  const businessEmail = "YOUR_EMAIL_HERE";
+  const businessEmail = "zinnal17@outlook.com";
 
   if (form) {
     form.addEventListener("submit", (event) => {
