@@ -7,7 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 const URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
 
-// Replace with your Supabase Publishable Key.
+// Public Publishable Key only.
 // NEVER use the Service Role Key here.
 const KEY = "sb_publishable_XXp5EIXArnFAiQESZ42xxg__1XnfHc0";
 
@@ -74,7 +74,7 @@ const tables = {
       ["specifications", "Specifications", "textarea"],
       ["materials", "Materials", "text"],
       ["available_options", "Available options", "textarea"],
-      ["images", "Image URLs (one per line)", "textarea"],
+      ["images", "Product Images", "textarea"],
       ["is_published", "Published", "checkbox"]
     ]
   },
@@ -248,22 +248,47 @@ function fieldLabel(key) {
     .replace(/\b\w/g, char => char.toUpperCase());
 }
 
+function setButtonLoading(button, loading, originalText) {
+  if (!button) return;
+
+  button.disabled = loading;
+  button.textContent = loading ? "Saving..." : originalText;
+}
+
+
 /* ========================================
-   PRODUCT IMAGE UPLOAD
+   5. PRODUCT IMAGE UPLOAD
 ======================================== */
 
+const STORAGE_BUCKET = "product-images";
+const MAX_IMAGE_SIZE = 6 * 1024 * 1024;
+
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif"
+];
+
 async function uploadProductImages(files) {
+  if (!user) {
+    throw new Error("Please sign in before uploading images.");
+  }
+
   const uploadedUrls = [];
 
   for (const file of files) {
-    // Only allow image files.
-    if (!file.type.startsWith("image/")) {
-      throw new Error(`${file.name} is not an image file.`);
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      throw new Error(
+        `${file.name}: Unsupported image format. Use JPG, PNG, WEBP, GIF or AVIF.`
+      );
     }
 
-    // Limit each image to 6 MB.
-    if (file.size > 6 * 1024 * 1024) {
-      throw new Error(`${file.name} exceeds the 6 MB limit.`);
+    if (file.size > MAX_IMAGE_SIZE) {
+      throw new Error(
+        `${file.name}: Image exceeds the 6 MB limit.`
+      );
     }
 
     const safeName = file.name
@@ -274,18 +299,28 @@ async function uploadProductImages(files) {
       `products/${user.id}/${crypto.randomUUID()}-${safeName}`;
 
     const { error } = await sb.storage
-      .from("product-images")
+      .from(STORAGE_BUCKET)
       .upload(filePath, file, {
         cacheControl: "3600",
         contentType: file.type,
         upsert: false
       });
 
-    if (error) throw error;
+    if (error) {
+      throw new Error(
+        `Upload failed for ${file.name}: ${error.message}`
+      );
+    }
 
     const { data } = sb.storage
-      .from("product-images")
+      .from(STORAGE_BUCKET)
       .getPublicUrl(filePath);
+
+    if (!data?.publicUrl) {
+      throw new Error(
+        `Unable to generate image URL for ${file.name}.`
+      );
+    }
 
     uploadedUrls.push(data.publicUrl);
   }
@@ -295,11 +330,10 @@ async function uploadProductImages(files) {
 
 
 /* ========================================
-   5. AUTHENTICATION INITIALIZATION
+   6. AUTHENTICATION INITIALIZATION
 ======================================== */
 
 async function boot() {
-  // Always keep the admin interface hidden initially.
   $("#app").hidden = true;
   $("#login-panel").hidden = false;
 
@@ -327,7 +361,7 @@ async function boot() {
 
 
 /* ========================================
-   6. LOGIN
+   7. LOGIN
 ======================================== */
 
 $("#login-form").addEventListener("submit", async event => {
@@ -368,7 +402,7 @@ $("#login-form").addEventListener("submit", async event => {
 
 
 /* ========================================
-   7. ROLE VERIFICATION AND APP DISPLAY
+   8. ROLE VERIFICATION AND APP DISPLAY
 ======================================== */
 
 async function showApp() {
@@ -425,7 +459,7 @@ async function showApp() {
 
 
 /* ========================================
-   8. SIGN OUT
+   9. SIGN OUT
 ======================================== */
 
 $("#sign-out").addEventListener("click", async () => {
@@ -446,7 +480,7 @@ $("#sign-out").addEventListener("click", async () => {
 
 
 /* ========================================
-   9. SIDEBAR NAVIGATION
+   10. SIDEBAR NAVIGATION
 ======================================== */
 
 $("#side-nav").addEventListener("click", event => {
@@ -469,7 +503,7 @@ $("#side-nav").addEventListener("click", event => {
 
 
 /* ========================================
-   10. DASHBOARD
+   11. DASHBOARD
 ======================================== */
 
 async function renderDashboard(area) {
@@ -529,7 +563,7 @@ async function renderDashboard(area) {
 
 
 /* ========================================
-   11. MAIN RENDER
+   12. MAIN RENDER
 ======================================== */
 
 async function render() {
@@ -595,7 +629,6 @@ async function render() {
 
   let query = sb.from(current).select("*");
 
-  // Display customer name and email in the inquiry list.
   if (current === "customer_inquiries") {
     query = sb
       .from("customer_inquiries")
@@ -629,7 +662,6 @@ async function render() {
     customer_country: row.customer?.country || "—"
   }));
 
-  // Sort locally only when created_at exists.
   currentRows.sort((a, b) => {
     return String(b.created_at || "").localeCompare(
       String(a.created_at || "")
@@ -674,7 +706,7 @@ async function render() {
 
 
 /* ========================================
-   12. DRAW TABLE ROWS
+   13. DRAW TABLE ROWS
 ======================================== */
 
 function drawRows(rows, cfg) {
@@ -722,14 +754,13 @@ function drawRows(rows, cfg) {
 
 
 /* ========================================
-   13. ADD / EDIT RECORD
+   14. ADD / EDIT RECORD
 ======================================== */
 
 async function openEditor(row, cfg) {
   const modal = document.createElement("div");
   modal.className = "modal";
 
-  // Load customers for customer dropdowns.
   let customers = [];
 
   if (cfg.fields.some(field => field[2] === "customer_select")) {
@@ -777,6 +808,7 @@ async function openEditor(row, cfg) {
       `;
     }
 
+    // Checkbox.
     if (type === "checkbox") {
       return `
         <label class="wide">
@@ -790,6 +822,7 @@ async function openEditor(row, cfg) {
       `;
     }
 
+    // Select.
     if (type === "select") {
       return `
         <label>
@@ -812,13 +845,122 @@ async function openEditor(row, cfg) {
       `;
     }
 
+    // Product images: URL input + file upload + preview.
+    if (key === "images" && type === "textarea") {
+      const imageUrls = Array.isArray(value) ? value : [];
+
+      const previews = imageUrls.map(url => `
+        <div style="
+          width:90px;
+          border:1px solid #e2e8e3;
+          border-radius:8px;
+          overflow:hidden;
+          background:#fff;
+        ">
+          <img
+            src="${esc(url)}"
+            alt="Product image"
+            loading="lazy"
+            style="
+              width:100%;
+              height:76px;
+              object-fit:cover;
+              display:block;
+            "
+            onerror="this.style.display='none'"
+          >
+        </div>
+      `).join("");
+
+      return `
+        <div class="wide" style="display:flex;flex-direction:column;gap:10px">
+
+          <label for="product-image-urls">
+            ${esc(label)}
+          </label>
+
+          <textarea
+            id="product-image-urls"
+            name="images"
+            rows="4"
+            placeholder="Paste image URLs here, one per line."
+          >${esc(imageUrls.join("\n"))}</textarea>
+
+          <div style="
+            padding:16px;
+            background:#f1f5ef;
+            border:1px dashed #9ab5a0;
+            border-radius:12px;
+          ">
+
+            <strong>Upload Product Images</strong>
+
+            <p style="
+              font-size:13px;
+              color:#68796d;
+              margin:6px 0 12px;
+            ">
+              Select images from your computer.
+              Multiple images are supported.
+            </p>
+
+            <input
+              type="file"
+              data-product-images
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+              multiple
+              style="max-width:100%"
+            >
+
+            <p style="
+              font-size:12px;
+              color:#68796d;
+              margin-top:8px;
+            ">
+              JPG, PNG, WEBP, GIF or AVIF. Maximum 6 MB per image.
+            </p>
+
+            <p
+              data-upload-status
+              style="font-size:13px;color:#477b56;margin:8px 0 0"
+              aria-live="polite"
+            ></p>
+
+            <div
+              data-new-image-preview
+              style="
+                display:flex;
+                flex-wrap:wrap;
+                gap:8px;
+                margin-top:12px;
+              "
+            ></div>
+          </div>
+
+          <div>
+            <strong style="font-size:13px">
+              Existing Product Images
+            </strong>
+
+            <div style="
+              display:flex;
+              flex-wrap:wrap;
+              gap:8px;
+              margin-top:10px;
+            ">
+              ${previews || `
+                <span style="font-size:13px;color:#89948b">
+                  No existing images.
+                </span>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Other textareas.
     if (type === "textarea") {
-      let textareaValue = value;
-
-      if (key === "images" && Array.isArray(value)) {
-        textareaValue = value.join("\n");
-      }
-
       return `
         <label class="wide">
           ${esc(label)}
@@ -827,11 +969,12 @@ async function openEditor(row, cfg) {
             name="${esc(key)}"
             rows="3"
             ${required ? "required" : ""}
-          >${esc(textareaValue)}</textarea>
+          >${esc(value)}</textarea>
         </label>
       `;
     }
 
+    // Standard input.
     return `
       <label>
         ${esc(label)}
@@ -873,7 +1016,11 @@ async function openEditor(row, cfg) {
         </button>
       </div>
 
-      <p class="form-message" id="modal-message"></p>
+      <p
+        class="form-message"
+        id="modal-message"
+        aria-live="polite"
+      ></p>
     </div>
   `;
 
@@ -882,6 +1029,65 @@ async function openEditor(row, cfg) {
   const form = modal.querySelector("form");
   const saveButton = modal.querySelector("[data-save]");
   const message = modal.querySelector("#modal-message");
+
+  // Image selection preview.
+  const fileInput = form.querySelector("[data-product-images]");
+  const newPreview = form.querySelector("[data-new-image-preview]");
+  const uploadStatus = form.querySelector("[data-upload-status]");
+
+  if (fileInput && newPreview) {
+    fileInput.addEventListener("change", () => {
+      newPreview.innerHTML = "";
+      uploadStatus.textContent = "";
+
+      const files = Array.from(fileInput.files || []);
+
+      for (const file of files) {
+        const wrapper = document.createElement("div");
+
+        wrapper.style.cssText = `
+          width:90px;
+          border:1px solid #e2e8e3;
+          border-radius:8px;
+          overflow:hidden;
+          background:#fff;
+        `;
+
+        const img = document.createElement("img");
+        img.alt = file.name;
+        img.style.cssText = `
+          width:100%;
+          height:76px;
+          object-fit:cover;
+          display:block;
+        `;
+
+        const name = document.createElement("div");
+        name.textContent = file.name;
+        name.title = file.name;
+        name.style.cssText = `
+          padding:5px;
+          font-size:10px;
+          overflow:hidden;
+          text-overflow:ellipsis;
+          white-space:nowrap;
+        `;
+
+        const objectUrl = URL.createObjectURL(file);
+        img.src = objectUrl;
+
+        img.onload = () => URL.revokeObjectURL(objectUrl);
+
+        wrapper.append(img, name);
+        newPreview.append(wrapper);
+      }
+
+      if (files.length > 0) {
+        uploadStatus.textContent =
+          `${files.length} image(s) selected. They will upload when you save.`;
+      }
+    });
+  }
 
   modal.querySelector("[data-cancel]").onclick = () => {
     modal.remove();
@@ -909,7 +1115,7 @@ async function openEditor(row, cfg) {
           continue;
         }
 
-        let value = element.value.trim();
+        const value = element.value.trim();
 
         if (type === "number") {
           obj[key] = value === "" ? null : Number(value);
@@ -924,10 +1130,40 @@ async function openEditor(row, cfg) {
           continue;
         }
 
+        // Product image URLs and uploaded files.
         if (key === "images") {
-          obj[key] = value
-            ? value.split("\n").map(item => item.trim()).filter(Boolean)
+          const manualUrls = value
+            ? value
+                .split("\n")
+                .map(item => item.trim())
+                .filter(Boolean)
             : [];
+
+          const selectedFiles = Array.from(
+            form.querySelector("[data-product-images]")?.files || []
+          );
+
+          let uploadedUrls = [];
+
+          if (selectedFiles.length > 0) {
+            const status = form.querySelector("[data-upload-status]");
+
+            if (status) {
+              status.textContent = "Uploading images...";
+            }
+
+            uploadedUrls = await uploadProductImages(selectedFiles);
+
+            if (status) {
+              status.textContent =
+                `${uploadedUrls.length} image(s) uploaded successfully.`;
+            }
+          }
+
+          // Remove duplicate URLs while preserving order.
+          obj.images = [
+            ...new Set([...manualUrls, ...uploadedUrls])
+          ];
 
           continue;
         }
@@ -935,7 +1171,7 @@ async function openEditor(row, cfg) {
         obj[key] = value === "" ? null : value;
       }
 
-      // Generate product slug when it is empty.
+      // Generate product slug when empty.
       if (current === "products" && !obj.slug) {
         obj.slug = String(obj.name || "")
           .toLowerCase()
@@ -963,7 +1199,9 @@ async function openEditor(row, cfg) {
 
     } catch (error) {
       console.error("Save record error:", error);
-      message.textContent = error.message || "Unable to save record.";
+
+      message.textContent =
+        error.message || "Unable to save record.";
 
     } finally {
       isSaving = false;
@@ -977,7 +1215,7 @@ async function openEditor(row, cfg) {
 
 
 /* ========================================
-   14. DELETE RECORD
+   15. DELETE RECORD
 ======================================== */
 
 async function removeRow(id) {
@@ -1009,7 +1247,7 @@ async function removeRow(id) {
 
 
 /* ========================================
-   15. AUTH STATE CHANGES
+   16. AUTH STATE CHANGES
 ======================================== */
 
 sb.auth.onAuthStateChange((event, session) => {
@@ -1023,7 +1261,7 @@ sb.auth.onAuthStateChange((event, session) => {
 
 
 /* ========================================
-   16. START APPLICATION
+   17. START APPLICATION
 ======================================== */
 
 boot();
