@@ -19,7 +19,7 @@ form?.addEventListener("submit", async (event) => {
   event.preventDefault();
   const message = $("#form-message"), button = form.querySelector("button");
   if (!form.reportValidity()) return;
-  if (SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")) {
+  if (SUPABASE_PUBLISHABLE_KEY.startsWith("sb_publishable_XXp5EIXArnFAiQESZ42xxg__1XnfHc0")) {
     message.textContent = "Website setup is incomplete. Please configure the Supabase publishable key.";
     message.classList.add("error"); return;
   }
