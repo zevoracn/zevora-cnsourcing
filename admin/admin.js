@@ -69,7 +69,21 @@ const tables = {
     fields: [
       ["name", "Product name", "text", 1],
       ["slug", "Slug (optional)", "text"],
-      ["category", "Category", "text", 1],
+      [
+  "category",
+  "Category",
+  "select",
+  1,
+  [
+    "Bags & Backpacks",
+    "Camping Gear",
+    "Outdoor Furniture",
+    "Outdoor Apparel & Accessories",
+    "Outdoor Tools & Equipment",
+    "Travel & Outdoor Lifestyle",
+    "Other"
+  ]
+],
       ["description", "Description", "textarea"],
       ["specifications", "Specifications", "textarea"],
       ["materials", "Materials", "text"],
