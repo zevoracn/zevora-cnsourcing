@@ -55,7 +55,7 @@ const tables = {
   "source"
 ],
     fields: [
-      ["customer_id", "Customer ID (UUID)", "text", 1],
+      ["customer_id", "Customer", "customer_select", 1],
       ["products", "Products", "text", 1],
       ["project_details", "Project details", "textarea"],
       ["status", "Status", "select", 1,
@@ -147,7 +147,7 @@ const tables = {
     ],
     fields: [
       ["quote_no", "Quote number", "text", 1],
-      ["customer_id", "Customer ID (UUID)", "text"],
+      ["customer_id", "Customer", "customer_select", 1],
       ["inquiry_id", "Inquiry ID (UUID)", "text"],
       ["status", "Status", "select", 1,
         ["draft", "sent", "accepted", "rejected", "expired"]
@@ -189,7 +189,7 @@ const tables = {
     ],
     fields: [
       ["order_no", "Order number", "text", 1],
-      ["customer_id", "Customer ID (UUID)", "text"],
+      ["customer_id", "Customer", "customer_select", 1],
       ["quotation_id", "Quotation ID (UUID)", "text"],
       ["status", "Status", "select", 1,
         [
@@ -699,17 +699,56 @@ function drawRows(rows, cfg) {
    13. EDITOR
 ======================================== */
 
-function openEditor(row, cfg) {
+async function openEditor(row, cfg) {
   const modal = document.createElement("div");
   modal.className = "modal";
 
+  // Load customers for customer dropdowns.
+  let customers = [];
+
+  if (cfg.fields.some(field => field[2] === "customer_select")) {
+    const { data, error } = await sb
+      .from("customers")
+      .select("id, name, email")
+      .order("name", { ascending: true })
+      .limit(500);
+
+    if (error) {
+      showError("Unable to load customers: " + error.message);
+      return;
+    }
+
+    customers = data || [];
+  }
+
   const fieldsHTML = cfg.fields.map(field => {
     const [key, label, type, required, options] = field;
+    const value = row?.[key] ?? "";
 
-    let value = row?.[key] ?? "";
+    // Customer dropdown
+    if (type === "customer_select") {
+      return `
+        <label class="wide">
+          ${esc(label)}
 
-    if (key === "images" && Array.isArray(value)) {
-      value = value.join("\n");
+          <select
+            name="${esc(key)}"
+            ${required ? "required" : ""}
+          >
+            <option value="">Select a customer</option>
+
+            ${customers.map(customer => `
+              <option
+                value="${esc(customer.id)}"
+                ${String(value) === String(customer.id) ? "selected" : ""}
+              >
+                ${esc(customer.name || "Unnamed customer")}
+                — ${esc(customer.email || "No email")}
+              </option>
+            `).join("")}
+          </select>
+        </label>
+      `;
     }
 
     if (type === "checkbox") {
@@ -724,6 +763,187 @@ function openEditor(row, cfg) {
         </label>
       `;
     }
+
+    if (type === "select") {
+      return `
+        <label>
+          ${esc(label)}
+          <select
+            name="${esc(key)}"
+            ${required ? "required" : ""}
+          >
+            ${options.map(option => `
+              <option
+                value="${esc(option)}"
+                ${String(value) === option ? "selected" : ""}
+              >
+                ${esc(option)}
+              </option>
+            `).join("")}
+          </select>
+        </label>
+      `;
+    }
+
+    if (type === "textarea") {
+      return `
+        <label class="wide">
+          ${esc(label)}
+          <textarea
+            name="${esc(key)}"
+            rows="3"
+            ${required ? "required" : ""}
+          >${esc(value)}</textarea>
+        </label>
+      `;
+    }
+
+    let inputValue = value;
+
+    if (key === "images" && Array.isArray(value)) {
+      inputValue = value.join("\n");
+    }
+
+    return `
+      <label>
+        ${esc(label)}
+        <input
+          name="${esc(key)}"
+          type="${esc(type)}"
+          value="${esc(inputValue)}"
+          ${required ? "required" : ""}
+          ${type === "number" ? 'step="any"' : ""}
+        >
+      </label>
+    `;
+  }).join("");
+
+  modal.innerHTML = `
+    <div class="modal-card">
+      <h2>${row ? "Edit" : "Add"} ${esc(cfg.title)}</h2>
+
+      <form class="modal-form">
+        ${fieldsHTML}
+      </form>
+
+      <div class="modal-actions">
+        <button
+          class="small-btn"
+          type="button"
+          data-cancel
+        >
+          Cancel
+        </button>
+
+        <button
+          class="btn btn-orange"
+          type="button"
+          data-save
+        >
+          Save record
+        </button>
+      </div>
+
+      <p class="form-message" id="modal-message"></p>
+    </div>
+  `;
+
+  document.body.append(modal);
+
+  const form = modal.querySelector("form");
+  const saveButton = modal.querySelector("[data-save]");
+  const message = modal.querySelector("#modal-message");
+
+  modal.querySelector("[data-cancel]").onclick = () => {
+    modal.remove();
+  };
+
+  saveButton.onclick = async () => {
+    if (isSaving) return;
+    if (!form.reportValidity()) return;
+
+    isSaving = true;
+    setButtonLoading(saveButton, true, "Save record");
+    message.textContent = "";
+
+    try {
+      const obj = {};
+
+      for (const field of cfg.fields) {
+        const [key, label, type] = field;
+        const element = form.elements[key];
+
+        if (!element) continue;
+
+        if (type === "checkbox") {
+          obj[key] = element.checked;
+          continue;
+        }
+
+        let value = element.value.trim();
+
+        if (type === "number") {
+          obj[key] = value === "" ? null : Number(value);
+
+          if (
+            obj[key] !== null &&
+            !Number.isFinite(obj[key])
+          ) {
+            throw new Error(`${label} must be a valid number.`);
+          }
+
+          continue;
+        }
+
+        if (key === "images") {
+          obj[key] = value
+            ? value.split("\n").map(item => item.trim()).filter(Boolean)
+            : [];
+
+          continue;
+        }
+
+        obj[key] = value === "" ? null : value;
+      }
+
+      if (current === "products" && !obj.slug) {
+        obj.slug = String(obj.name || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+      }
+
+      let result;
+
+      if (row) {
+        result = await sb
+          .from(current)
+          .update(obj)
+          .eq("id", row.id);
+      } else {
+        result = await sb
+          .from(current)
+          .insert(obj);
+      }
+
+      if (result.error) throw result.error;
+
+      modal.remove();
+      await render();
+
+    } catch (error) {
+      console.error("Save record error:", error);
+      message.textContent = error.message || "Unable to save record.";
+
+    } finally {
+      isSaving = false;
+
+      if (modal.isConnected) {
+        setButtonLoading(saveButton, false, "Save record");
+      }
+    }
+  };
+}
 
     if (type === "select") {
       return `
