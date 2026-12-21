@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 // Replace with your ZEVORA project values. Publishable key is safe for browser use.
 export const SUPABASE_URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
-export const SUPABASE_PUBLISHABLE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_XXp5EIXArnFAiQESZ42xxg__1XnfHc0";
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = (s) => document.querySelector(s);
 const year = $("#year"); if (year) year.textContent = new Date().getFullYear();
@@ -50,7 +50,7 @@ if (grid) {
       <div><small>${escapeHtml(p.category || "Product")}</small><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.description || "")}</p><span>View details ↗</span></div></a></article>`).join("") : `<div class="empty-state">No published products found. Send us an inquiry and we can help source what you need.</div>`;
   };
   try {
-    if (!SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")) {
+    if (!SUPABASE_PUBLISHABLE_.startsWith("YOUR_")) {
       const { data, error } = await supabase.from("products").select("id,name,category,description,images").eq("is_published", true).order("created_at", {ascending:false});
       if (error) throw error; products = data || [];
     } else products = [];
@@ -63,7 +63,7 @@ const detail = $("#product-detail");
 if (detail) {
   const id = new URLSearchParams(location.search).get("id");
   try {
-    if (!id || SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")) throw new Error("Product not configured");
+    if (!id || SUPABASE_PUBLISHABLE_.startsWith("YOUR_")) throw new Error("Product not configured");
     const { data:p, error } = await supabase.from("products").select("id,name,category,description,specifications,materials,available_options,images").eq("id",id).eq("is_published",true).single();
     if (error) throw error;
     document.title = `${p.name} | ZEVORA`;
