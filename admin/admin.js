@@ -9,7 +9,7 @@ const URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
 
 // Replace with your Supabase Publishable Key.
 // NEVER use the Service Role Key here.
-const KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+const KEY = "sb_publishable_XXp5EIXArnFAiQESZ42xxg__1XnfHc0";
 
 const sb = createClient(URL, KEY);
 const $ = (selector) => document.querySelector(selector);
