@@ -1020,3 +1020,23 @@ h1 em, h2 em {
     padding: 12px 15px;
   }
 }
+/* Product detail - unified typography */
+#product-detail,
+#product-detail * {
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 400;
+}
+
+#product-detail .eyebrow {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
+
+#product-detail h1,
+#product-detail h3,
+#product-detail h4,
+#product-detail strong {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+}
