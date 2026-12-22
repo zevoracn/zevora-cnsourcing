@@ -16,11 +16,21 @@ export const supabase = createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
+const $ = (selector) => document.querySelector(selector);
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
 /* ========================================
    2. COMMON PAGE SETTINGS
 ======================================== */
-
-const $ = (selector) => document.querySelector(selector);
 
 // Footer year
 const year = $("#year");
@@ -38,7 +48,6 @@ menu?.addEventListener("click", () => {
 
 /* ========================================
    3. SUCCESS MODAL
-   Dynamically generated - no HTML/CSS editing needed
 ======================================== */
 
 function createSuccessModal() {
@@ -52,7 +61,7 @@ function createSuccessModal() {
       position: fixed;
       inset: 0;
       z-index: 99999;
-      background: rgba(20, 35, 25, 0.55);
+      background: rgba(20, 35, 25, .55);
       justify-content: center;
       align-items: center;
       padding: 20px;
@@ -66,7 +75,7 @@ function createSuccessModal() {
     .success-modal-content {
       width: min(420px, 100%);
       box-sizing: border-box;
-      background: #ffffff;
+      background: #fff;
       border-radius: 20px;
       padding: 38px 30px;
       text-align: center;
@@ -104,11 +113,10 @@ function createSuccessModal() {
       border-radius: 30px;
       padding: 12px 38px;
       background: #527c59;
-      color: #ffffff;
+      color: #fff;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
-      transition: background .2s ease;
     }
 
     .success-modal-content button:hover {
@@ -130,7 +138,6 @@ function createSuccessModal() {
       .success-modal-content {
         padding: 32px 24px;
       }
-
       .success-modal-content h2 {
         font-size: 24px;
       }
@@ -144,16 +151,22 @@ function createSuccessModal() {
   modal.className = "success-modal";
 
   modal.innerHTML = `
-    <div class="success-modal-content" role="dialog"
-         aria-modal="true" aria-labelledby="success-modal-title">
+    <div class="success-modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="success-modal-title">
 
       <div class="success-modal-icon">✓</div>
 
-      <h2 id="success-modal-title">Thank You!</h2>
+      <h2 id="success-modal-title">
+        Inquiry Submitted Successfully!
+      </h2>
 
       <p>
-        Your inquiry has been successfully submitted.
-        Our team will contact you soon.
+        Thank you for contacting ZEVORA.
+        We have received your inquiry and will review
+        your requirements. Our team will get back to you
+        as soon as possible.
       </p>
 
       <button type="button" id="success-modal-close">
@@ -174,13 +187,14 @@ function createSuccessModal() {
     ?.addEventListener("click", closeModal);
 
   modal.addEventListener("click", (event) => {
-    if (event.target === modal) {
-      closeModal();
-    }
+    if (event.target === modal) closeModal();
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && modal.classList.contains("show")) {
+    if (
+      event.key === "Escape" &&
+      modal.classList.contains("show")
+    ) {
       closeModal();
     }
   });
@@ -194,7 +208,6 @@ function showSuccessModal() {
   if (modal) {
     modal.classList.add("show");
     document.body.style.overflow = "hidden";
-
     modal.querySelector("#success-modal-close")?.focus();
   }
 }
@@ -219,17 +232,448 @@ form?.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const message = $("#form-message");
-  const button = form.querySelector("button");
+  const button = form.querySelector('button[type="submit"]');
 
   if (!form.reportValidity()) return;
 
-  if (SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")) {
-    message.textContent =
-      "Website setup is incomplete. Please configure the Supabase publishable key.";
+  const payload = Object.fromEntries(
+    new FormData(form).entries()
+  );
 
-    message.classList.add("error");
+  // Clean submitted values
+  Object.keys(payload).forEach((key) => {
+    payload[key] = String(payload[key] || "").trim();
+  });
+
+  if (
+    !payload.name ||
+    !payload.country ||
+    !payload.email ||
+    !payload.products
+  ) {
+    if (message) {
+      message.textContent = "Please complete all required fields.";
+      message.classList.add("error");
+    }
     return;
   }
 
-  const payload = Object.fromEntries(
-    new FormData(form
+  const originalButtonText = button?.textContent;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Submitting...";
+  }
+
+  if (message) {
+    message.textContent = "Submitting your inquiry...";
+    message.classList.remove("error");
+  }
+
+  try {
+    const { data, error } = await supabase.functions.invoke(
+      "submit-inquiry",
+      { body: payload }
+    );
+
+    if (error) {
+      throw error;
+    }
+
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+
+    console.log("Inquiry submitted successfully:", data);
+
+    form.reset();
+
+    if (message) {
+      message.textContent = "";
+      message.classList.remove("error");
+    }
+
+    showSuccessModal();
+
+  } catch (error) {
+    console.error("Inquiry submission error:", error);
+
+    if (message) {
+      message.textContent =
+        "We couldn't submit your inquiry. Please try again or contact us.";
+
+      message.classList.add("error");
+    }
+
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = originalButtonText || "Submit inquiry ↗";
+    }
+  }
+});
+
+/* ========================================
+   5. PRODUCT IMAGE HELPER
+======================================== */
+
+function getProductImages(images) {
+  if (!images) return [];
+
+  if (Array.isArray(images)) {
+    return images.filter(Boolean);
+  }
+
+  if (typeof images === "string") {
+    try {
+      const parsed = JSON.parse(images);
+
+      if (Array.isArray(parsed)) {
+        return parsed.filter(Boolean);
+      }
+
+      return parsed ? [parsed] : [];
+    } catch {
+      return images.trim() ? [images.trim()] : [];
+    }
+  }
+
+  return [];
+}
+
+/* ========================================
+   6. PRODUCT LIST PAGE
+======================================== */
+
+const productGrid = $("#product-grid");
+
+if (productGrid) {
+  loadProducts();
+}
+
+async function loadProducts() {
+  const searchInput = $("#product-search");
+  const categoryFilter = $("#category-filter");
+
+  productGrid.innerHTML = "<p>Loading products...</p>";
+
+  const { data, error } = await supabase
+    .from("products")
+    .select("id,name,category,description,images")
+    .eq("is_published", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Product loading error:", error);
+    productGrid.innerHTML =
+      "<p>Unable to load products. Please try again later.</p>";
+    return;
+  }
+
+  const products = data || [];
+
+  // Build category options
+  if (categoryFilter) {
+    const categories = [
+      ...new Set(
+        products
+          .map((product) => product.category)
+          .filter(Boolean)
+      )
+    ].sort();
+
+    const currentCategory =
+      new URLSearchParams(window.location.search).get("category") || "";
+
+    categoryFilter.innerHTML = `
+      <option value="">All Categories</option>
+      ${categories.map((category) => `
+        <option value="${escapeHtml(category)}">
+          ${escapeHtml(category)}
+        </option>
+      `).join("")}
+    `;
+
+    if (categories.includes(currentCategory)) {
+      categoryFilter.value = currentCategory;
+    }
+  }
+
+  function renderProducts() {
+    const keyword = (searchInput?.value || "")
+      .trim()
+      .toLowerCase();
+
+    const selectedCategory = categoryFilter?.value || "";
+
+    const filtered = products.filter((product) => {
+      const searchable = [
+        product.name,
+        product.category,
+        product.description
+      ].join(" ").toLowerCase();
+
+      const matchesKeyword = searchable.includes(keyword);
+
+      const matchesCategory =
+        !selectedCategory ||
+        product.category === selectedCategory;
+
+      return matchesKeyword && matchesCategory;
+    });
+
+    if (!filtered.length) {
+      productGrid.innerHTML =
+        "<p>No products found. Please try another search.</p>";
+      return;
+    }
+
+    productGrid.innerHTML = filtered.map((product) => {
+      const images = getProductImages(product.images);
+      const image = images[0];
+
+      return `
+        <a class="product-card"
+           href="product.html?id=${encodeURIComponent(product.id)}">
+
+          ${image ? `
+            <img
+              src="${escapeHtml(image)}"
+              alt="${escapeHtml(product.name)}"
+              loading="lazy"
+            >
+          ` : ""}
+
+          <div class="product-card-info">
+            <span>${escapeHtml(product.category || "Outdoor Products")}</span>
+            <h3>${escapeHtml(product.name)}</h3>
+          </div>
+
+        </a>
+      `;
+    }).join("");
+  }
+
+  searchInput?.addEventListener("input", renderProducts);
+  categoryFilter?.addEventListener("change", renderProducts);
+
+  renderProducts();
+}
+
+/* ========================================
+   7. PRODUCT TEXT FORMATTER
+======================================== */
+
+function formatProductText(value) {
+  if (!value) return "";
+
+  const lines = String(value).split(/\r?\n/);
+  let html = "";
+  let listOpen = false;
+
+  function closeList() {
+    if (listOpen) {
+      html += "</ul>";
+      listOpen = false;
+    }
+  }
+
+  lines.forEach((rawLine) => {
+    const line = rawLine.trim();
+
+    if (!line) {
+      closeList();
+      return;
+    }
+
+    const headingMatch = line.match(/^\*\*(.*?)\*\*$/);
+
+    if (headingMatch) {
+      closeList();
+      html += `<h3>${escapeHtml(headingMatch[1])}</h3>`;
+      return;
+    }
+
+    if (/^[-•]\s+/.test(line)) {
+      if (!listOpen) {
+        html += "<ul>";
+        listOpen = true;
+      }
+
+      const item = line.replace(/^[-•]\s+/, "");
+
+      html += `<li>${formatInlineText(item)}</li>`;
+      return;
+    }
+
+    closeList();
+    html += `<p>${formatInlineText(line)}</p>`;
+  });
+
+  closeList();
+
+  return html;
+}
+
+function formatInlineText(value) {
+  const escaped = escapeHtml(value);
+
+  return escaped.replace(
+    /\*\*(.*?)\*\*/g,
+    "<strong>$1</strong>"
+  );
+}
+
+/* ========================================
+   8. PRODUCT DETAIL PAGE
+======================================== */
+
+const detailContainer = $("#product-detail");
+
+if (detailContainer) {
+  loadProductDetail();
+}
+
+async function loadProductDetail() {
+  const params = new URLSearchParams(window.location.search);
+  const productId = params.get("id");
+
+  if (!productId) {
+    showProductError("Product not found.");
+    return;
+  }
+
+  detailContainer.innerHTML = "<p>Loading product details...</p>";
+
+  const { data: product, error } = await supabase
+    .from("products")
+    .select(`
+      id,
+      name,
+      category,
+      description,
+      specifications,
+      materials,
+      available_options,
+      images
+    `)
+    .eq("id", productId)
+    .eq("is_published", true)
+    .single();
+
+  if (error || !product) {
+    console.error("Product detail error:", error);
+    showProductError("This product is currently unavailable.");
+    return;
+  }
+
+  const images = getProductImages(product.images);
+
+  const mainImage = images[0] || "";
+
+  const imageHtml = mainImage
+    ? `
+      <div class="detail-image">
+        <img
+          src="${escapeHtml(mainImage)}"
+          alt="${escapeHtml(product.name)}"
+        >
+      </div>
+    `
+    : `
+      <div class="detail-image">
+        <div class="image-placeholder">ZEVORA</div>
+      </div>
+    `;
+
+  const galleryHtml = images.length > 1
+    ? `
+      <div class="detail-gallery">
+        ${images.map((image) => `
+          <img
+            src="${escapeHtml(image)}"
+            alt="${escapeHtml(product.name)}"
+            loading="lazy"
+          >
+        `).join("")}
+      </div>
+    `
+    : "";
+
+  detailContainer.innerHTML = `
+    <div class="detail-grid">
+
+      <div class="detail-media">
+        ${imageHtml}
+        ${galleryHtml}
+      </div>
+
+      <div class="detail-copy">
+
+        <span class="eyebrow">
+          ${escapeHtml(product.category || "OUTDOOR PRODUCTS")}
+        </span>
+
+        <h1>${escapeHtml(product.name)}</h1>
+
+        <div class="detail-description">
+          ${formatProductText(product.description)}
+        </div>
+
+        <div class="detail-sections">
+
+          ${product.materials ? `
+            <section>
+              <h3>Materials</h3>
+              ${formatProductText(product.materials)}
+            </section>
+          ` : ""}
+
+          ${product.specifications ? `
+            <section>
+              <h3>Specifications</h3>
+              ${formatProductText(product.specifications)}
+            </section>
+          ` : ""}
+
+          ${product.available_options ? `
+            <section>
+              <h3>Available Options</h3>
+              ${formatProductText(product.available_options)}
+            </section>
+          ` : ""}
+
+        </div>
+
+        <a class="btn btn-orange detail-inquiry"
+           href="index.html#contact"
+           data-product-name="${escapeHtml(product.name)}">
+          Inquire About This Product ↗
+        </a>
+
+      </div>
+    </div>
+  `;
+
+  const inquiryLink = detailContainer.querySelector(
+    ".detail-inquiry"
+  );
+
+  inquiryLink?.addEventListener("click", () => {
+    sessionStorage.setItem(
+      "zevora-inquiry-product",
+      product.name
+    );
+  });
+}
+
+function showProductError(message) {
+  detailContainer.innerHTML = `
+    <div class="product-error">
+      <h2>${escapeHtml(message)}</h2>
+      <a class="btn btn-orange" href="products.html">
+        Browse Products
+      </a>
+    </div>
+  `;
+}
