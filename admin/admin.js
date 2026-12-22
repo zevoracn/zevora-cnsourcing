@@ -1089,9 +1089,14 @@ async function renderTable(area, tableName) {
 
   });
 
-  $("#add-record")?.addEventListener("click", () => {
+  const addButton = area.querySelector("#add-record");
+
+if (addButton) {
+  addButton.addEventListener("click", event => {
+    event.preventDefault();
     openEditor(null, config);
   });
+}
 
   try {
     currentRows = await loadRows(tableName);
