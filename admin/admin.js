@@ -26,22 +26,24 @@ const ALLOWED_IMAGE_TYPES = [
 ======================================== */
 
 const tables = {
-  customers: {
-    title: "Customers",
-    cols: ["name", "country", "email", "company_name", "whatsapp", "phone"],
-    fields: [
-      ["name", "Name", "text", 1],
-      ["country", "Country", "text", 1],
-      ["email", "Email", "email", 1],
-      ["company_name", "Company name", "text"],
-      ["whatsapp", "WhatsApp", "text"],
-      ["wechat", "WeChat", "text"],
-      ["phone", "Phone", "text"],
-      ["address", "Address", "textarea"],
-      ["website", "Website", "url"],
-      ["notes", "Notes", "textarea"]
-    ]
-  },
+  
+customers: {
+  title: "Customers",
+  cols: ["name", "country", "email", "company_name", "whatsapp", "phone"],
+  fields: [
+    ["name", "Name", "text", 1],
+    ["country", "Country", "text", 1],
+    ["email", "Email", "email", 1],
+    ["company_name", "Company name", "text"],
+    ["whatsapp", "WhatsApp", "text"],
+    ["wechat", "WeChat", "text"],
+    ["phone", "Phone", "text"],
+    ["address", "Address", "textarea"],
+    ["website", "Website", "url"],
+    ["notes", "Notes", "textarea"],
+    ["memo", "Memo", "textarea"]
+  ]
+},
 
   customer_inquiries: {
     title: "Inquiries",
