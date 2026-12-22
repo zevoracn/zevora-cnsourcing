@@ -1,4 +1,4 @@
-
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap');
 :root {
   --mint: #B9DCCB;
   --mint-dark: #4F8F78;
@@ -1237,4 +1237,9 @@ h1 em, h2 em {
     height: 360px;
     padding: 18px;
   }
+}
+/* Product Title - Montserrat */
+#product-detail .detail-copy h1 {
+  font-family: 'Montserrat', sans-serif !important;
+  font-weight: 700;
 }
