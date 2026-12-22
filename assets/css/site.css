@@ -1206,7 +1206,7 @@ h1 em, h2 em {
   background: #eaf3e9;
   border-radius: 12px;
   padding: 22px;
-  height: 350px;
+  height: 300px;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
