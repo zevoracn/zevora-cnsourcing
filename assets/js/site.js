@@ -46,6 +46,7 @@ menu?.addEventListener("click", () => {
   nav?.classList.toggle("open");
 });
 
+
 /* ========================================
    3. SUCCESS MODAL
 ======================================== */
@@ -98,7 +99,7 @@ function createSuccessModal() {
     .success-modal-content h2 {
       margin: 0 0 12px;
       color: #263b2d;
-      font-size: 26px;
+      font-size: 25px;
     }
 
     .success-modal-content p {
@@ -138,8 +139,9 @@ function createSuccessModal() {
       .success-modal-content {
         padding: 32px 24px;
       }
+
       .success-modal-content h2 {
-        font-size: 24px;
+        font-size: 23px;
       }
     }
   `;
@@ -158,16 +160,9 @@ function createSuccessModal() {
 
       <div class="success-modal-icon">✓</div>
 
-      <h2 id="success-modal-title">
-        Inquiry Submitted Successfully!
-      </h2>
+      <h2 id="success-modal-title"></h2>
 
-      <p>
-        Thank you for contacting ZEVORA.
-        We have received your inquiry and will review
-        your requirements. Our team will get back to you
-        as soon as possible.
-      </p>
+      <p id="success-modal-message"></p>
 
       <button type="button" id="success-modal-close">
         OK
@@ -200,16 +195,30 @@ function createSuccessModal() {
   });
 }
 
-function showSuccessModal() {
+function showSuccessModal(isExisting = false) {
   createSuccessModal();
 
   const modal = $("#success-modal");
 
-  if (modal) {
-    modal.classList.add("show");
-    document.body.style.overflow = "hidden";
-    modal.querySelector("#success-modal-close")?.focus();
+  if (!modal) return;
+
+  const title = modal.querySelector("#success-modal-title");
+  const message = modal.querySelector("#success-modal-message");
+
+  if (isExisting) {
+    title.textContent = "Email Already Registered";
+    message.textContent =
+      "This email is already registered. Your information has been updated successfully. Thank you for staying in touch with ZEVORA.";
+  } else {
+    title.textContent = "Registration Successful!";
+    message.textContent =
+      "Thank you for contacting ZEVORA. Your information has been received successfully. Our team will review your details and get in touch with you.";
   }
+
+  modal.classList.add("show");
+  document.body.style.overflow = "hidden";
+
+  modal.querySelector("#success-modal-close")?.focus();
 }
 
 /* ========================================
@@ -236,11 +245,13 @@ form?.addEventListener("submit", async (event) => {
 
   if (!form.reportValidity()) return;
 
+  // Prevent repeated clicks while submitting
+  if (button?.disabled) return;
+
   const payload = Object.fromEntries(
     new FormData(form).entries()
   );
 
-  // Clean submitted values
   Object.keys(payload).forEach((key) => {
     payload[key] = String(payload[key] || "").trim();
   });
@@ -266,7 +277,7 @@ form?.addEventListener("submit", async (event) => {
   }
 
   if (message) {
-    message.textContent = "Submitting your inquiry...";
+    message.textContent = "Submitting your information...";
     message.classList.remove("error");
   }
 
@@ -280,12 +291,15 @@ form?.addEventListener("submit", async (event) => {
       throw error;
     }
 
-    if (data?.error) {
-      throw new Error(data.error);
+    if (data?.error || !data?.success) {
+      throw new Error(
+        data?.error || "Submission failed."
+      );
     }
 
-    console.log("Inquiry submitted successfully:", data);
+    console.log("Form submitted successfully:", data);
 
+    // Reset form only after successful submission
     form.reset();
 
     if (message) {
@@ -293,14 +307,16 @@ form?.addEventListener("submit", async (event) => {
       message.classList.remove("error");
     }
 
-    showSuccessModal();
+    // Show different messages for new and existing customers
+    showSuccessModal(data.customer_exists === true);
 
   } catch (error) {
-    console.error("Inquiry submission error:", error);
+    console.error("Form submission error:", error);
 
     if (message) {
       message.textContent =
-        "We couldn't submit your inquiry. Please try again or contact us.";
+        error.message ||
+        "We couldn't submit your information. Please try again.";
 
       message.classList.add("error");
     }
@@ -308,10 +324,12 @@ form?.addEventListener("submit", async (event) => {
   } finally {
     if (button) {
       button.disabled = false;
-      button.textContent = originalButtonText || "Submit inquiry ↗";
+      button.textContent =
+        originalButtonText || "Submit inquiry ↗";
     }
   }
 });
+
 
 /* ========================================
    5. PRODUCT IMAGE HELPER
