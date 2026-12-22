@@ -1058,15 +1058,6 @@ async function renderTable(area, tableName) {
   ${tableName === "customers" ? "Add Customer" : "Add New"}
 </button>
 
-          <button
-            type="button"
-            id="add-record"
-            class="z-btn z-btn-add"
-          >
-            <span class="z-btn-icon">＋</span>
-            Add New
-          </button>
-
         </div>
       </div>
 
@@ -1131,8 +1122,8 @@ function drawRows(config, rows) {
         <div style="font-size:26px;margin-bottom:8px">◇</div>
         <strong>No records found</strong>
         <p style="font-size:12px;margin:7px 0 0">
-          Click Add New to create your first record.
-        </p>
+  Click the button above to create your first record.
+</p>
       </div>
     `;
     return;
