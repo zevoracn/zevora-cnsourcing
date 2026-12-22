@@ -1,4 +1,3 @@
-
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 /* ========================================
@@ -291,7 +290,247 @@ function dateValue(value) {
 }
 
 /* ========================================
-   5. IMAGE UPLOAD CSS
+   5. ADMIN BUTTON & TABLE CSS
+======================================== */
+
+function injectAdminStyles() {
+  if ($("#zevora-admin-action-styles")) return;
+
+  const style = document.createElement("style");
+  style.id = "zevora-admin-action-styles";
+
+  style.textContent = `
+    .zevora-toolbar {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:14px;
+      flex-wrap:wrap;
+      margin-bottom:22px;
+    }
+
+    .zevora-toolbar h2 {
+      color:#294a36;
+      font-size:21px;
+      font-weight:750;
+      letter-spacing:-.35px;
+    }
+
+    .zevora-toolbar p {
+      color:#819087;
+      font-size:13px;
+    }
+
+    .zevora-toolbar-actions {
+      display:flex;
+      align-items:center;
+      gap:9px;
+      flex-wrap:wrap;
+    }
+
+    .z-btn {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      min-height:38px;
+      padding:9px 15px;
+      border:1px solid transparent;
+      border-radius:9px;
+      font-family:inherit;
+      font-size:12px;
+      font-weight:700;
+      line-height:1;
+      white-space:nowrap;
+      cursor:pointer;
+      transition:
+        background .18s ease,
+        border-color .18s ease,
+        color .18s ease,
+        box-shadow .18s ease,
+        transform .18s ease;
+    }
+
+    .z-btn:hover {
+      transform:translateY(-1px);
+    }
+
+    .z-btn:active {
+      transform:translateY(0);
+    }
+
+    .z-btn:focus-visible {
+      outline:3px solid rgba(71,125,91,.2);
+      outline-offset:2px;
+    }
+
+    .z-btn:disabled {
+      opacity:.55;
+      cursor:not-allowed;
+      transform:none;
+    }
+
+    .z-btn-refresh {
+      color:#526b5a;
+      background:#f1f5f1;
+      border-color:#e2eae3;
+    }
+
+    .z-btn-refresh:hover {
+      color:#315d40;
+      background:#e7efe8;
+      border-color:#cbdccd;
+    }
+
+    .z-btn-add {
+      color:#fff;
+      background:#477d5b;
+      border-color:#477d5b;
+      box-shadow:0 3px 8px rgba(55,105,70,.12);
+    }
+
+    .z-btn-add:hover {
+      background:#356847;
+      border-color:#356847;
+      box-shadow:0 5px 12px rgba(55,105,70,.18);
+    }
+
+    .z-btn-edit {
+      min-height:31px;
+      padding:7px 11px;
+      color:#39734c;
+      background:#edf6ee;
+      border-color:#dfecdf;
+    }
+
+    .z-btn-edit:hover {
+      color:#fff;
+      background:#477d5b;
+      border-color:#477d5b;
+    }
+
+    .z-btn-delete {
+      min-height:31px;
+      padding:7px 11px;
+      color:#b75b50;
+      background:#fff1ef;
+      border-color:#f5e1de;
+    }
+
+    .z-btn-delete:hover {
+      color:#fff;
+      background:#c65e53;
+      border-color:#c65e53;
+    }
+
+    .z-btn-icon {
+      display:inline-block;
+      font-size:15px;
+      line-height:1;
+    }
+
+    .zevora-table-wrap {
+      width:100%;
+      overflow-x:auto;
+      border:1px solid #e8eee9;
+      border-radius:12px;
+      background:#fff;
+    }
+
+    .zevora-table {
+      width:100%;
+      min-width:650px;
+      border-collapse:separate;
+      border-spacing:0;
+    }
+
+    .zevora-table thead th {
+      padding:13px 14px;
+      color:#65776b;
+      background:#f5f8f5;
+      border-bottom:1px solid #e5ebe6;
+      font-size:11px;
+      font-weight:750;
+      letter-spacing:.45px;
+      text-align:left;
+      text-transform:uppercase;
+      white-space:nowrap;
+    }
+
+    .zevora-table tbody td {
+      padding:13px 14px;
+      color:#405347;
+      border-bottom:1px solid #edf1ed;
+      font-size:13px;
+      vertical-align:middle;
+    }
+
+    .zevora-table tbody tr:last-child td {
+      border-bottom:0;
+    }
+
+    .zevora-table tbody tr {
+      transition:background .15s ease;
+    }
+
+    .zevora-table tbody tr:hover {
+      background:#f8fbf8;
+    }
+
+    .zevora-table .z-actions-cell {
+      text-align:right;
+      white-space:nowrap;
+    }
+
+    .zevora-row-actions {
+      display:inline-flex;
+      align-items:center;
+      justify-content:flex-end;
+      gap:7px;
+    }
+
+    .zevora-empty-state {
+      padding:42px 20px;
+      color:#829087;
+      text-align:center;
+      background:#fafcfa;
+      border:1px dashed #dce7de;
+      border-radius:12px;
+    }
+
+    @media(max-width:600px) {
+      .zevora-toolbar {
+        align-items:flex-start;
+      }
+
+      .zevora-toolbar-actions {
+        width:100%;
+      }
+
+      .zevora-toolbar-actions .z-btn {
+        flex:1;
+      }
+
+      .zevora-table tbody td {
+        padding:11px 10px;
+      }
+
+      .zevora-row-actions {
+        gap:5px;
+      }
+
+      .z-btn-edit,
+      .z-btn-delete {
+        padding:7px 9px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+}
+
+/* ========================================
+   6. IMAGE UPLOAD CSS
 ======================================== */
 
 function injectImageStyles() {
@@ -302,7 +541,7 @@ function injectImageStyles() {
 
   style.textContent = `
     .image-upload-section {
-      margin: 22px 0;
+      margin:22px 0;
     }
 
     .image-upload-heading {
@@ -459,7 +698,7 @@ function injectImageStyles() {
 }
 
 /* ========================================
-   6. PRODUCT IMAGE STORAGE
+   7. PRODUCT IMAGE STORAGE
 ======================================== */
 
 async function uploadProductImages(files, onProgress) {
@@ -516,7 +755,7 @@ async function uploadProductImages(files, onProgress) {
 }
 
 /* ========================================
-   7. AUTHENTICATION
+   8. AUTHENTICATION
 ======================================== */
 
 async function boot() {
@@ -548,7 +787,7 @@ async function boot() {
 }
 
 /* ========================================
-   8. LOGIN
+   9. LOGIN
 ======================================== */
 
 const loginForm = $("#login-form");
@@ -588,7 +827,7 @@ if (loginForm) {
 }
 
 /* ========================================
-   9. ROLE VERIFICATION
+   10. ROLE VERIFICATION
 ======================================== */
 
 async function showApp() {
@@ -640,7 +879,7 @@ async function showApp() {
 }
 
 /* ========================================
-   10. SIGN OUT
+   11. SIGN OUT
 ======================================== */
 
 const signOutButton = $("#sign-out");
@@ -664,7 +903,7 @@ if (signOutButton) {
 }
 
 /* ========================================
-   11. SIDEBAR NAVIGATION
+   12. SIDEBAR NAVIGATION
 ======================================== */
 
 const sideNav = $("#side-nav");
@@ -688,7 +927,7 @@ if (sideNav) {
 }
 
 /* ========================================
-   12. DASHBOARD
+   13. DASHBOARD
 ======================================== */
 
 async function renderDashboard(area) {
@@ -780,7 +1019,7 @@ async function renderDashboard(area) {
 }
 
 /* ========================================
-   13. TABLE DATA LOADING
+   14. TABLE DATA LOADING
 ======================================== */
 
 async function loadRows(tableName) {
@@ -793,41 +1032,67 @@ async function loadRows(tableName) {
 }
 
 /* ========================================
-   14. TABLE RENDERING
+   15. TABLE RENDERING
 ======================================== */
 
 async function renderTable(area, tableName) {
   const config = tables[tableName];
   showPageTitle(config.title);
 
+  injectAdminStyles();
+
   area.innerHTML = `
-    <div class="panel" style="padding:20px">
-      <div style="
-        display:flex;
-        justify-content:space-between;
-        align-items:center;
-        gap:12px;
-        flex-wrap:wrap;
-        margin-bottom:18px;
-      ">
+    <div class="panel" style="padding:22px">
+
+      <div class="zevora-toolbar">
         <div>
           <h2 style="margin:0">${esc(config.title)}</h2>
-          <p style="margin:6px 0 0;color:#718078">
+          <p style="margin:6px 0 0">
             Manage ${esc(config.title.toLowerCase())}.
           </p>
         </div>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" id="refresh-records">Refresh</button>
-          <button type="button" id="add-record">+ Add New</button>
+        <div class="zevora-toolbar-actions">
+
+          <button
+            type="button"
+            id="refresh-records"
+            class="z-btn z-btn-refresh"
+          >
+            <span class="z-btn-icon">↻</span>
+            Refresh
+          </button>
+
+          <button
+            type="button"
+            id="add-record"
+            class="z-btn z-btn-add"
+          >
+            <span class="z-btn-icon">＋</span>
+            Add New
+          </button>
+
         </div>
       </div>
 
-      <div id="records-table">Loading records...</div>
+      <div id="records-table">
+        <div class="zevora-empty-state">Loading records...</div>
+      </div>
+
     </div>
   `;
 
-  $("#refresh-records")?.addEventListener("click", () => render());
+  $("#refresh-records")?.addEventListener("click", async () => {
+    const button = $("#refresh-records");
+
+    if (button) {
+      button.disabled = true;
+      button.innerHTML = '<span class="z-btn-icon">↻</span> Refreshing...';
+    }
+
+    await render();
+
+  });
 
   $("#add-record")?.addEventListener("click", () => {
     openEditor(null, config);
@@ -836,6 +1101,7 @@ async function renderTable(area, tableName) {
   try {
     currentRows = await loadRows(tableName);
     drawRows(config, currentRows);
+
   } catch (error) {
     console.error(`Unable to load ${tableName}:`, error);
 
@@ -843,16 +1109,16 @@ async function renderTable(area, tableName) {
 
     if (target) {
       target.innerHTML = `
-        <p style="color:#b42318">
+        <div class="zevora-empty-state" style="color:#b42318">
           Unable to load records: ${esc(error.message)}
-        </p>
+        </div>
       `;
     }
   }
 }
 
 /* ========================================
-   15. DRAW TABLE ROWS
+   16. DRAW TABLE ROWS
 ======================================== */
 
 function drawRows(config, rows) {
@@ -861,8 +1127,12 @@ function drawRows(config, rows) {
 
   if (!rows.length) {
     target.innerHTML = `
-      <div style="padding:30px;text-align:center;color:#718078">
-        No records found.
+      <div class="zevora-empty-state">
+        <div style="font-size:26px;margin-bottom:8px">◇</div>
+        <strong>No records found</strong>
+        <p style="font-size:12px;margin:7px 0 0">
+          Click Add New to create your first record.
+        </p>
       </div>
     `;
     return;
@@ -873,36 +1143,25 @@ function drawRows(config, rows) {
   );
 
   target.innerHTML = `
-    <div style="overflow-x:auto">
-      <table style="
-        width:100%;
-        border-collapse:collapse;
-        min-width:650px;
-      ">
+    <div class="zevora-table-wrap">
+      <table class="zevora-table">
+
         <thead>
           <tr>
             ${columns.map(key => `
-              <th style="
-                padding:12px;
-                text-align:left;
-                border-bottom:1px solid #e5ebe6;
-                white-space:nowrap;
-              ">${esc(fieldLabel(key))}</th>
+              <th>${esc(fieldLabel(key))}</th>
             `).join("")}
 
-            <th style="padding:12px;text-align:right;border-bottom:1px solid #e5ebe6">
-              Actions
-            </th>
+            <th style="text-align:right">Actions</th>
           </tr>
         </thead>
 
         <tbody>
           ${rows.map(row => `
             <tr>
+
               ${columns.map(key => `
                 <td style="
-                  padding:12px;
-                  border-bottom:1px solid #edf1ed;
                   max-width:260px;
                   overflow-wrap:anywhere;
                 ">
@@ -914,18 +1173,36 @@ function drawRows(config, rows) {
                 </td>
               `).join("")}
 
-              <td style="
-                padding:12px;
-                border-bottom:1px solid #edf1ed;
-                text-align:right;
-                white-space:nowrap;
-              ">
-                <button type="button" data-edit="${esc(row.id)}">Edit</button>
-                <button type="button" data-delete="${esc(row.id)}">Delete</button>
+              <td class="z-actions-cell">
+                <div class="zevora-row-actions">
+
+                  <button
+                    type="button"
+                    class="z-btn z-btn-edit"
+                    data-edit="${esc(row.id)}"
+                    title="Edit record"
+                  >
+                    <span class="z-btn-icon">✎</span>
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    class="z-btn z-btn-delete"
+                    data-delete="${esc(row.id)}"
+                    title="Delete record"
+                  >
+                    <span class="z-btn-icon">×</span>
+                    Delete
+                  </button>
+
+                </div>
               </td>
+
             </tr>
           `).join("")}
         </tbody>
+
       </table>
     </div>
   `;
@@ -946,7 +1223,7 @@ function drawRows(config, rows) {
 }
 
 /* ========================================
-   16. FOREIGN KEY DROPDOWNS
+   17. FOREIGN KEY DROPDOWNS
 ======================================== */
 
 async function loadCustomers() {
@@ -964,6 +1241,7 @@ async function loadForeignOptions(type) {
 
   if (type === "customer_select") {
     const rows = await loadCustomers();
+
     return rows.map(row => ({
       id: row.id,
       label: `${row.name || "Unnamed customer"}${row.email ? " — " + row.email : ""}`
@@ -1010,7 +1288,7 @@ async function loadForeignOptions(type) {
 }
 
 /* ========================================
-   17. FORM FIELD GENERATOR
+   18. FORM FIELD GENERATOR
 ======================================== */
 
 function createField(field, value) {
@@ -1027,9 +1305,11 @@ function createField(field, value) {
     } else if (typeof safeValue === "string" && safeValue.trim()) {
       try {
         const parsed = JSON.parse(safeValue);
+
         images = Array.isArray(parsed)
           ? parsed
           : safeValue.split(/\n|,/).map(item => item.trim()).filter(Boolean);
+
       } catch {
         images = safeValue.split(/\n|,/).map(item => item.trim()).filter(Boolean);
       }
@@ -1042,6 +1322,7 @@ function createField(field, value) {
         value="${esc(JSON.stringify(images))}"
       >
     `;
+
   } else if (type === "textarea") {
     control = `
       <textarea
@@ -1051,6 +1332,7 @@ function createField(field, value) {
         style="width:100%;box-sizing:border-box"
       >${esc(safeValue)}</textarea>
     `;
+
   } else if (type === "select") {
     control = `
       <select
@@ -1059,14 +1341,17 @@ function createField(field, value) {
         style="width:100%;box-sizing:border-box"
       >
         <option value="">Select ${esc(label)}</option>
+
         ${(options || []).map(option => `
           <option
             value="${esc(option)}"
             ${String(safeValue) === option ? "selected" : ""}
           >${esc(option)}</option>
         `).join("")}
+
       </select>
     `;
+
   } else if (type === "checkbox") {
     control = `
       <label style="display:flex;align-items:center;gap:8px">
@@ -1074,6 +1359,7 @@ function createField(field, value) {
         <span>${esc(label)}</span>
       </label>
     `;
+
   } else if ([
     "customer_select",
     "supplier_select",
@@ -1081,6 +1367,7 @@ function createField(field, value) {
     "inquiry_select",
     "quotation_select"
   ].includes(type)) {
+
     control = `
       <select
         name="${esc(key)}"
@@ -1092,6 +1379,7 @@ function createField(field, value) {
         <option value="">Loading...</option>
       </select>
     `;
+
   } else {
     control = `
       <input
@@ -1115,13 +1403,14 @@ function createField(field, value) {
       <span style="display:block;margin-bottom:6px">
         ${esc(label)} ${required ? '<span style="color:#c33">*</span>' : ""}
       </span>
+
       ${control}
     </label>
   `;
 }
 
 /* ========================================
-   18. POPULATE FOREIGN KEY SELECTS
+   19. POPULATE FOREIGN KEY SELECTS
 ======================================== */
 
 async function populateForeignSelects(modal) {
@@ -1135,7 +1424,10 @@ async function populateForeignSelects(modal) {
       const options = await loadForeignOptions(type);
 
       select.innerHTML = `
-        <option value="">Select ${esc(fieldLabel(type.replace("_select", "")))}</option>
+        <option value="">
+          Select ${esc(fieldLabel(type.replace("_select", "")))}
+        </option>
+
         ${options.map(option => `
           <option
             value="${esc(option.id)}"
@@ -1160,7 +1452,7 @@ async function populateForeignSelects(modal) {
 }
 
 /* ========================================
-   19. PRODUCT IMAGE MANAGER
+   20. PRODUCT IMAGE MANAGER
 ======================================== */
 
 function setupProductImageManager(modal, row) {
@@ -1182,6 +1474,7 @@ function setupProductImageManager(modal, row) {
         file: null,
         local: false
       }));
+
   } catch {
     imageItems = [];
   }
@@ -1206,6 +1499,7 @@ function setupProductImageManager(modal, row) {
         </span>
 
         <div class="image-actions">
+
           <button
             type="button"
             data-up="${index}"
@@ -1226,6 +1520,7 @@ function setupProductImageManager(modal, row) {
             class="image-remove"
             title="Remove image"
           >×</button>
+
         </div>
       </div>
     `).join("");
@@ -1361,7 +1656,7 @@ function setupProductImageManager(modal, row) {
 }
 
 /* ========================================
-   20. EDITOR MODAL
+   21. EDITOR MODAL
 ======================================== */
 
 async function openEditor(row, config) {
@@ -1411,6 +1706,7 @@ async function openEditor(row, config) {
       padding:24px;
       box-sizing:border-box;
     ">
+
       <div style="
         display:flex;
         justify-content:space-between;
@@ -1428,10 +1724,12 @@ async function openEditor(row, config) {
       ${quoteInfo}
 
       <form id="record-form">
+
         ${config.fields.map(field => createField(field, row?.[field[0]])).join("")}
 
         ${tableName === "products" ? `
           <div class="image-upload-section">
+
             <div class="image-upload-heading">
               <strong>Product Images</strong>
               <span>Multiple images supported</span>
@@ -1446,7 +1744,9 @@ async function openEditor(row, config) {
                 Choose Images
               </label>
 
-              <small>JPG · PNG · WEBP · GIF · AVIF · Maximum 6 MB per image</small>
+              <small>
+                JPG · PNG · WEBP · GIF · AVIF · Maximum 6 MB per image
+              </small>
 
               <input
                 type="file"
@@ -1459,6 +1759,7 @@ async function openEditor(row, config) {
 
             <div id="image-preview-list" class="image-preview-list"></div>
             <div id="image-upload-status" class="image-upload-status"></div>
+
           </div>
         ` : ""}
 
@@ -1471,6 +1772,7 @@ async function openEditor(row, config) {
           <button type="button" id="cancel-editor">Cancel</button>
           <button type="submit" id="save-record">Save</button>
         </div>
+
       </form>
     </div>
   `;
@@ -1650,7 +1952,7 @@ async function openEditor(row, config) {
 }
 
 /* ========================================
-   21. DELETE RECORD
+   22. DELETE RECORD
 ======================================== */
 
 async function removeRow(row) {
@@ -1683,7 +1985,7 @@ async function removeRow(row) {
 }
 
 /* ========================================
-   22. MAIN RENDER FUNCTION
+   23. MAIN RENDER FUNCTION
 ======================================== */
 
 async function render() {
@@ -1715,7 +2017,7 @@ async function render() {
 }
 
 /* ========================================
-   23. AUTH STATE
+   24. AUTH STATE
 ======================================== */
 
 sb.auth.onAuthStateChange((event, session) => {
@@ -1734,7 +2036,7 @@ sb.auth.onAuthStateChange((event, session) => {
 });
 
 /* ========================================
-   24. START APPLICATION
+   25. START APPLICATION
 ======================================== */
 
 boot();
