@@ -45,21 +45,6 @@ customers: {
   ]
 },
 
-  customer_inquiries: {
-    title: "Inquiries",
-    cols: ["created_at", "customer_id", "products", "status", "source"],
-    fields: [
-      ["customer_id", "Customer", "customer_select", 1],
-      ["products", "Products", "text", 1],
-      ["project_details", "Project details", "textarea"],
-      ["status", "Status", "select", 1,
-        ["new", "reviewing", "quoted", "won", "lost"]
-      ],
-      ["source", "Source", "text"],
-      ["notes", "Notes", "textarea"]
-    ]
-  },
-
   products: {
     title: "Products",
     cols: ["name", "category", "is_published", "created_at"],
@@ -835,6 +820,14 @@ if (loginForm) {
 async function showApp() {
   if (!user) return false;
 
+   // Hide the legacy Inquiries admin navigation.
+document.querySelectorAll(
+  '[data-view="customer_inquiries"]'
+).forEach(item => {
+  item.hidden = true;
+  item.style.display = "none";
+});
+   
   try {
     const { data: profile, error } = await sb
       .from("user_profiles")
@@ -950,7 +943,7 @@ async function renderDashboard(area) {
     <div class="panel" style="margin-top:18px;padding:20px">
       <h2>Workspace modules</h2>
       <p>
-        Manage customer relationships, inquiries, products,
+        Manage customer relationships, products,
         supplier records, quotations and orders.
       </p>
 
@@ -1057,13 +1050,13 @@ async function renderTable(area, tableName) {
         <div class="zevora-toolbar-actions">
 
           <button
-            type="button"
-            id="refresh-records"
-            class="z-btn z-btn-refresh"
-          >
-            <span class="z-btn-icon">↻</span>
-            Refresh
-          </button>
+  type="button"
+  id="add-record"
+  class="z-btn z-btn-add"
+>
+  <span class="z-btn-icon">＋</span>
+  ${tableName === "customers" ? "Add Customer" : "Add New"}
+</button>
 
           <button
             type="button"
