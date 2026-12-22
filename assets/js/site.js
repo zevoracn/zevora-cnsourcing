@@ -212,7 +212,7 @@ function showSuccessModal(isExisting = false) {
   } else {
     title.textContent = "Registration Successful!";
     message.textContent =
-      "Thank you for contacting ZEVORA. Your information has been received successfully. Our team will review your details and get in touch with you.";
+      "This email address has already been used to submit information to ZEVORA. Thank you for your interest. Our team will be in touch if further information is needed.";
   }
 
   modal.classList.add("show");
