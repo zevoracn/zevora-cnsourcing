@@ -1201,3 +1201,40 @@ h1 em, h2 em {
     font-size: 12px;
   }
 }
+/* Fixed Scrollable Green Product Information Box */
+#product-detail .detail-sections {
+  background: #eaf3e9;
+  border-radius: 12px;
+  padding: 22px;
+  height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #9ab99a transparent;
+}
+
+/* Inner sections */
+#product-detail .detail-section {
+  background: transparent;
+  padding: 0;
+  margin: 0 0 22px;
+  border: none;
+}
+
+#product-detail .detail-section + .detail-section {
+  padding-top: 18px;
+  border-top: 1px solid #cbdcc9;
+}
+
+#product-detail .detail-section:last-child {
+  margin-bottom: 0;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  #product-detail .detail-sections {
+    height: 360px;
+    padding: 18px;
+  }
+}
