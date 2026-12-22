@@ -1201,18 +1201,3 @@ h1 em, h2 em {
     font-size: 12px;
   }
 }
-/* Product Introduction - Fixed Green Background */
-#product-detail .detail-section:first-child {
-  background: #eaf3e9;
-  padding: 18px 20px;
-  border-radius: 10px;
-}
-
-#product-detail .detail-section:first-child h2,
-#product-detail .detail-section:first-child h3 {
-  margin-top: 0;
-}
-
-#product-detail .detail-section:first-child p {
-  margin-bottom: 0;
-}
