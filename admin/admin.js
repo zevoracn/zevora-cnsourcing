@@ -6,12 +6,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 ======================================== */
 
 const URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
-
-// Replace with your real Supabase Publishable Key.
 const KEY = "sb_publishable_XXp5EIXArnFAiQESZ42xxg__1XnfHc0";
 
 const sb = createClient(URL, KEY);
-const $ = (selector) => document.querySelector(selector);
+const $ = selector => document.querySelector(selector);
 
 const STORAGE_BUCKET = "product-images";
 const MAX_IMAGE_SIZE = 6 * 1024 * 1024;
@@ -23,7 +21,6 @@ const ALLOWED_IMAGE_TYPES = [
   "image/gif",
   "image/avif"
 ];
-
 
 /* ========================================
    2. DATABASE MODULE CONFIGURATION
@@ -81,7 +78,7 @@ const tables = {
       ["specifications", "Specifications", "textarea"],
       ["materials", "Materials", "text"],
       ["available_options", "Available options", "textarea"],
-      ["images", "Product Images", "textarea"],
+      ["images", "Product Images", "images"],
       ["is_published", "Published", "checkbox"]
     ]
   },
@@ -118,8 +115,8 @@ const tables = {
       "lead_time_days"
     ],
     fields: [
-      ["supplier_id", "Supplier ID (UUID)", "text", 1],
-      ["product_id", "Product ID (UUID)", "text"],
+      ["supplier_id", "Supplier", "supplier_select", 1],
+      ["product_id", "Product", "product_select"],
       ["supplier_sku", "Supplier SKU", "text"],
       ["supplier_product_name", "Supplier product name", "text", 1],
       ["unit_cost", "Supplier unit cost", "number"],
@@ -135,7 +132,7 @@ const tables = {
     cols: ["quote_no", "customer_id", "status", "currency", "valid_until"],
     fields: [
       ["customer_id", "Customer", "customer_select", 1],
-      ["inquiry_id", "Inquiry ID (UUID)", "text"],
+      ["inquiry_id", "Inquiry", "inquiry_select"],
       ["status", "Status", "select", 1,
         ["draft", "sent", "accepted", "rejected", "expired"]
       ],
@@ -156,8 +153,8 @@ const tables = {
       "supplier_cost"
     ],
     fields: [
-      ["quotation_id", "Quotation ID (UUID)", "text", 1],
-      ["product_id", "Product ID (UUID)", "text"],
+      ["quotation_id", "Quotation", "quotation_select", 1],
+      ["product_id", "Product", "product_select"],
       ["description", "Description", "textarea", 1],
       ["quantity", "Quantity", "number", 1],
       ["unit_price", "Customer unit price", "number", 1],
@@ -177,7 +174,7 @@ const tables = {
     fields: [
       ["order_no", "Order number", "text", 1],
       ["customer_id", "Customer", "customer_select", 1],
-      ["quotation_id", "Quotation ID (UUID)", "text"],
+      ["quotation_id", "Quotation", "quotation_select"],
       ["status", "Status", "select", 1, [
         "pending",
         "confirmed",
@@ -196,7 +193,6 @@ const tables = {
   }
 };
 
-
 /* ========================================
    3. GLOBAL STATE
 ======================================== */
@@ -205,7 +201,6 @@ let current = "dashboard";
 let user = null;
 let currentRows = [];
 let isSaving = false;
-
 
 /* ========================================
    4. COMMON HELPERS
@@ -235,17 +230,9 @@ function format(value) {
     return "—";
   }
 
-  if (typeof value === "boolean") {
-    return value ? "Yes" : "No";
-  }
-
-  if (Array.isArray(value)) {
-    return value.join(", ");
-  }
-
-  if (typeof value === "object") {
-    return JSON.stringify(value);
-  }
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (Array.isArray(value)) return value.join(", ");
+  if (typeof value === "object") return JSON.stringify(value);
 
   return String(value).slice(0, 150);
 }
@@ -258,7 +245,6 @@ function fieldLabel(key) {
 
 function setButtonLoading(button, loading, originalText) {
   if (!button) return;
-
   button.disabled = loading;
   button.textContent = loading ? "Saving..." : originalText;
 }
@@ -295,43 +281,203 @@ function showPageTitle(title) {
   if (heading) heading.textContent = title;
 }
 
-function getRecordId(row) {
-  return row?.id || "";
-}
-
 function dateValue(value) {
   if (!value) return "—";
 
   const date = new Date(value);
-
   if (Number.isNaN(date.getTime())) return format(value);
 
   return date.toLocaleDateString();
 }
 
-
 /* ========================================
-   5. PRODUCT IMAGE UPLOAD
+   5. IMAGE UPLOAD CSS
 ======================================== */
 
-async function uploadProductImages(files) {
+function injectImageStyles() {
+  if ($("#zevora-image-styles")) return;
+
+  const style = document.createElement("style");
+  style.id = "zevora-image-styles";
+
+  style.textContent = `
+    .image-upload-section {
+      margin: 22px 0;
+    }
+
+    .image-upload-heading {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      margin-bottom:12px;
+    }
+
+    .image-upload-heading strong {
+      color:#304d3c;
+      font-size:14px;
+    }
+
+    .image-upload-heading span {
+      color:#829386;
+      font-size:11px;
+    }
+
+    .image-dropzone {
+      padding:30px 16px;
+      border:2px dashed #a9cbb3;
+      border-radius:16px;
+      background:#f1f8f2;
+      text-align:center;
+      transition:.2s ease;
+    }
+
+    .image-dropzone.drag-active {
+      border-color:#477d5b;
+      background:#e3f2e6;
+    }
+
+    .upload-icon {
+      width:48px;
+      height:48px;
+      display:grid;
+      place-items:center;
+      margin:0 auto 12px;
+      border-radius:50%;
+      background:#dcefe1;
+      color:#397b56;
+      font-size:27px;
+      font-weight:700;
+    }
+
+    .image-dropzone strong {
+      display:block;
+      color:#355d43;
+      font-size:15px;
+    }
+
+    .image-dropzone p {
+      margin:7px 0 15px;
+      color:#809285;
+      font-size:12px;
+    }
+
+    .upload-button {
+      display:inline-block;
+      padding:11px 23px;
+      border-radius:9px;
+      background:#477d5b;
+      color:#fff !important;
+      font-size:12px;
+      font-weight:700;
+      cursor:pointer;
+    }
+
+    .upload-button:hover {
+      background:#356847;
+    }
+
+    .image-dropzone small {
+      display:block;
+      margin-top:14px;
+      color:#89988c;
+      font-size:10px;
+    }
+
+    .image-preview-list {
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(125px,1fr));
+      gap:12px;
+      margin-top:16px;
+    }
+
+    .image-preview-card {
+      overflow:hidden;
+      border:1px solid #e2eae3;
+      border-radius:12px;
+      background:#fff;
+    }
+
+    .image-preview-card img {
+      display:block;
+      width:100%;
+      height:115px;
+      object-fit:cover;
+      background:#f5f7f4;
+    }
+
+    .image-order {
+      display:block;
+      padding:7px 8px;
+      color:#63806b;
+      font-size:9px;
+      font-weight:800;
+    }
+
+    .image-actions {
+      display:flex;
+      gap:5px;
+      padding:0 7px 8px;
+    }
+
+    .image-actions button {
+      flex:1;
+      min-width:0;
+      padding:6px 4px;
+      border:0;
+      border-radius:6px;
+      background:#edf4ee;
+      color:#477d5b;
+      font-weight:800;
+      cursor:pointer;
+    }
+
+    .image-actions button:disabled {
+      opacity:.3;
+      cursor:not-allowed;
+    }
+
+    .image-actions button.image-remove {
+      background:#f9eae5;
+      color:#b65d43;
+    }
+
+    .image-upload-status {
+      margin-top:10px;
+      color:#477d5b;
+      font-size:12px;
+    }
+
+    @media(max-width:520px) {
+      .image-preview-list {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+}
+
+/* ========================================
+   6. PRODUCT IMAGE STORAGE
+======================================== */
+
+async function uploadProductImages(files, onProgress) {
   if (!user) {
     throw new Error("Please sign in before uploading images.");
   }
 
   const uploadedUrls = [];
 
-  for (const file of files) {
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      throw new Error(
-        `${file.name}: Unsupported image format.`
-      );
+      throw new Error(`${file.name}: Unsupported image format.`);
     }
 
     if (file.size > MAX_IMAGE_SIZE) {
-      throw new Error(
-        `${file.name}: Image exceeds the 6 MB limit.`
-      );
+      throw new Error(`${file.name}: Image exceeds the 6 MB limit.`);
     }
 
     const safeName = file.name
@@ -340,6 +486,8 @@ async function uploadProductImages(files) {
 
     const filePath =
       `products/${user.id}/${crypto.randomUUID()}-${safeName}`;
+
+    onProgress?.(`Uploading ${i + 1} of ${files.length}: ${file.name}`);
 
     const { error } = await sb.storage
       .from(STORAGE_BUCKET)
@@ -350,9 +498,7 @@ async function uploadProductImages(files) {
       });
 
     if (error) {
-      throw new Error(
-        `Upload failed for ${file.name}: ${error.message}`
-      );
+      throw new Error(`Upload failed for ${file.name}: ${error.message}`);
     }
 
     const { data } = sb.storage
@@ -360,9 +506,7 @@ async function uploadProductImages(files) {
       .getPublicUrl(filePath);
 
     if (!data?.publicUrl) {
-      throw new Error(
-        `Unable to generate image URL for ${file.name}.`
-      );
+      throw new Error(`Unable to generate URL for ${file.name}.`);
     }
 
     uploadedUrls.push(data.publicUrl);
@@ -371,9 +515,8 @@ async function uploadProductImages(files) {
   return uploadedUrls;
 }
 
-
 /* ========================================
-   6. AUTHENTICATION
+   7. AUTHENTICATION
 ======================================== */
 
 async function boot() {
@@ -392,7 +535,6 @@ async function boot() {
 
   try {
     const { data, error } = await sb.auth.getSession();
-
     if (error) throw error;
 
     if (data.session?.user) {
@@ -405,9 +547,8 @@ async function boot() {
   }
 }
 
-
 /* ========================================
-   7. LOGIN
+   8. LOGIN
 ======================================== */
 
 const loginForm = $("#login-form");
@@ -421,7 +562,6 @@ if (loginForm) {
     );
 
     const originalText = button?.textContent || "Sign in";
-
     setButtonLoading(button, true, originalText);
     showLoginMessage("");
 
@@ -436,12 +576,7 @@ if (loginForm) {
       if (error) throw error;
 
       user = data.user;
-
-      const allowed = await showApp();
-
-      if (!allowed) {
-        return;
-      }
+      await showApp();
 
     } catch (error) {
       console.error("Login error:", error);
@@ -452,9 +587,8 @@ if (loginForm) {
   });
 }
 
-
 /* ========================================
-   8. ROLE VERIFICATION AND APP DISPLAY
+   9. ROLE VERIFICATION
 ======================================== */
 
 async function showApp() {
@@ -468,9 +602,7 @@ async function showApp() {
       .maybeSingle();
 
     if (error) {
-      throw new Error(
-        `Unable to read user profile: ${error.message}`
-      );
+      throw new Error(`Unable to read user profile: ${error.message}`);
     }
 
     if (!profile) {
@@ -485,20 +617,13 @@ async function showApp() {
       );
     }
 
-    const loginPanel = $("#login-panel");
-    const app = $("#app");
-
-    if (loginPanel) loginPanel.hidden = true;
-    if (app) app.hidden = false;
+    if ($("#login-panel")) $("#login-panel").hidden = true;
+    if ($("#app")) $("#app").hidden = false;
 
     const emailElement = $("#user-email");
-
-    if (emailElement) {
-      emailElement.textContent = user.email || "";
-    }
+    if (emailElement) emailElement.textContent = user.email || "";
 
     showLoginMessage("");
-
     await render();
 
     return true;
@@ -506,23 +631,16 @@ async function showApp() {
   } catch (error) {
     console.error("Role verification failed:", error);
 
-    const app = $("#app");
-    const loginPanel = $("#login-panel");
+    if ($("#app")) $("#app").hidden = true;
+    if ($("#login-panel")) $("#login-panel").hidden = false;
 
-    if (app) app.hidden = true;
-    if (loginPanel) loginPanel.hidden = false;
-
-    // Keep the authenticated session so the actual permission
-    // error can be diagnosed instead of repeatedly signing out.
     showLoginMessage(error.message || "Unable to verify permissions.");
-
     return false;
   }
 }
 
-
 /* ========================================
-   9. SIGN OUT
+   10. SIGN OUT
 ======================================== */
 
 const signOutButton = $("#sign-out");
@@ -538,19 +656,15 @@ if (signOutButton) {
 
     user = null;
 
-    const app = $("#app");
-    const loginPanel = $("#login-panel");
-
-    if (app) app.hidden = true;
-    if (loginPanel) loginPanel.hidden = false;
+    if ($("#app")) $("#app").hidden = true;
+    if ($("#login-panel")) $("#login-panel").hidden = false;
 
     showLoginMessage("");
   });
 }
 
-
 /* ========================================
-   10. SIDEBAR NAVIGATION
+   11. SIDEBAR NAVIGATION
 ======================================== */
 
 const sideNav = $("#side-nav");
@@ -558,11 +672,9 @@ const sideNav = $("#side-nav");
 if (sideNav) {
   sideNav.addEventListener("click", event => {
     const button = event.target.closest("[data-view]");
-
     if (!button) return;
 
     const view = button.dataset.view;
-
     if (view !== "dashboard" && !tables[view]) return;
 
     current = view;
@@ -575,24 +687,14 @@ if (sideNav) {
   });
 }
 
-
 /* ========================================
-   11. DASHBOARD
+   12. DASHBOARD
 ======================================== */
 
 async function renderDashboard(area) {
   showPageTitle("Dashboard");
 
-  const moduleNames = [
-    "customers",
-    "customer_inquiries",
-    "products",
-    "suppliers",
-    "supplier_products",
-    "quotations",
-    "quotation_items",
-    "orders"
-  ];
+  const moduleNames = Object.keys(tables);
 
   area.innerHTML = `
     <div class="notice">
@@ -646,10 +748,7 @@ async function renderDashboard(area) {
       current = button.dataset.openModule;
 
       document.querySelectorAll("[data-view]").forEach(item => {
-        item.classList.toggle(
-          "active",
-          item.dataset.view === current
-        );
+        item.classList.toggle("active", item.dataset.view === current);
       });
 
       render();
@@ -664,10 +763,7 @@ async function renderDashboard(area) {
         .from(key)
         .select("*", { count: "exact", head: true });
 
-      return {
-        key,
-        count: error ? "—" : count ?? 0
-      };
+      return { key, count: error ? "—" : count ?? 0 };
     })
   );
 
@@ -678,36 +774,30 @@ async function renderDashboard(area) {
       <div style="font-size:13px;color:#718078">
         ${esc(tables[item.key].title)}
       </div>
-      <strong style="font-size:26px">
-        ${esc(item.count)}
-      </strong>
+      <strong style="font-size:26px">${esc(item.count)}</strong>
     </div>
   `).join("");
 }
 
-
 /* ========================================
-   12. TABLE DATA LOADING
+   13. TABLE DATA LOADING
 ======================================== */
 
 async function loadRows(tableName) {
-  let query = sb.from(tableName).select("*");
-
-  const { data, error } = await query;
+  const { data, error } = await sb
+    .from(tableName)
+    .select("*");
 
   if (error) throw error;
-
   return data || [];
 }
 
-
 /* ========================================
-   13. TABLE RENDERING
+   14. TABLE RENDERING
 ======================================== */
 
 async function renderTable(area, tableName) {
   const config = tables[tableName];
-
   showPageTitle(config.title);
 
   area.innerHTML = `
@@ -733,9 +823,7 @@ async function renderTable(area, tableName) {
         </div>
       </div>
 
-      <div id="records-table">
-        Loading records...
-      </div>
+      <div id="records-table">Loading records...</div>
     </div>
   `;
 
@@ -763,32 +851,26 @@ async function renderTable(area, tableName) {
   }
 }
 
-
 /* ========================================
-   14. DRAW TABLE ROWS
+   15. DRAW TABLE ROWS
 ======================================== */
 
 function drawRows(config, rows) {
   const target = $("#records-table");
-
   if (!target) return;
 
   if (!rows.length) {
     target.innerHTML = `
-      <div style="
-        padding:30px;
-        text-align:center;
-        color:#718078;
-      ">
+      <div style="padding:30px;text-align:center;color:#718078">
         No records found.
       </div>
     `;
     return;
   }
 
-  const columns = config.cols.filter(key => {
-    return rows.some(row => Object.prototype.hasOwnProperty.call(row, key));
-  });
+  const columns = config.cols.filter(key =>
+    rows.some(row => Object.prototype.hasOwnProperty.call(row, key))
+  );
 
   target.innerHTML = `
     <div style="overflow-x:auto">
@@ -805,15 +887,10 @@ function drawRows(config, rows) {
                 text-align:left;
                 border-bottom:1px solid #e5ebe6;
                 white-space:nowrap;
-              ">
-                ${esc(fieldLabel(key))}
-              </th>
+              ">${esc(fieldLabel(key))}</th>
             `).join("")}
-            <th style="
-              padding:12px;
-              text-align:right;
-              border-bottom:1px solid #e5ebe6;
-            ">
+
+            <th style="padding:12px;text-align:right;border-bottom:1px solid #e5ebe6">
               Actions
             </th>
           </tr>
@@ -843,15 +920,8 @@ function drawRows(config, rows) {
                 text-align:right;
                 white-space:nowrap;
               ">
-                <button
-                  type="button"
-                  data-edit="${esc(row.id)}"
-                >Edit</button>
-
-                <button
-                  type="button"
-                  data-delete="${esc(row.id)}"
-                >Delete</button>
+                <button type="button" data-edit="${esc(row.id)}">Edit</button>
+                <button type="button" data-delete="${esc(row.id)}">Delete</button>
               </td>
             </tr>
           `).join("")}
@@ -863,7 +933,6 @@ function drawRows(config, rows) {
   target.querySelectorAll("[data-edit]").forEach(button => {
     button.addEventListener("click", () => {
       const row = rows.find(item => item.id === button.dataset.edit);
-
       if (row) openEditor(row, config);
     });
   });
@@ -871,15 +940,13 @@ function drawRows(config, rows) {
   target.querySelectorAll("[data-delete]").forEach(button => {
     button.addEventListener("click", () => {
       const row = rows.find(item => item.id === button.dataset.delete);
-
       if (row) removeRow(row);
     });
   });
 }
 
-
 /* ========================================
-   15. CUSTOMER DROPDOWN
+   16. FOREIGN KEY DROPDOWNS
 ======================================== */
 
 async function loadCustomers() {
@@ -889,32 +956,100 @@ async function loadCustomers() {
     .order("name", { ascending: true });
 
   if (error) throw error;
-
   return data || [];
 }
 
+async function loadForeignOptions(type) {
+  let query;
+
+  if (type === "customer_select") {
+    const rows = await loadCustomers();
+    return rows.map(row => ({
+      id: row.id,
+      label: `${row.name || "Unnamed customer"}${row.email ? " — " + row.email : ""}`
+    }));
+  }
+
+  if (type === "supplier_select") {
+    query = sb.from("suppliers").select("id,name").order("name");
+  } else if (type === "product_select") {
+    query = sb.from("products").select("id,name").order("name");
+  } else if (type === "inquiry_select") {
+    query = sb
+      .from("customer_inquiries")
+      .select("id,products,created_at")
+      .order("created_at", { ascending: false });
+  } else if (type === "quotation_select") {
+    query = sb
+      .from("quotations")
+      .select("id,quote_no")
+      .order("created_at", { ascending: false });
+  } else {
+    return [];
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+
+  return (data || []).map(row => {
+    let label = "";
+
+    if (type === "supplier_select") {
+      label = row.name || "Unnamed supplier";
+    } else if (type === "product_select") {
+      label = row.name || "Unnamed product";
+    } else if (type === "inquiry_select") {
+      label = row.products || "Inquiry";
+      if (row.created_at) label += ` — ${dateValue(row.created_at)}`;
+    } else if (type === "quotation_select") {
+      label = row.quote_no || "Quotation";
+    }
+
+    return { id: row.id, label };
+  });
+}
 
 /* ========================================
-   16. FORM FIELD GENERATOR
+   17. FORM FIELD GENERATOR
 ======================================== */
 
 function createField(field, value) {
   const [key, label, type, required, options] = field;
-
   const safeValue = value ?? "";
 
   let control = "";
 
-  if (type === "textarea") {
+  if (type === "images") {
+    let images = [];
+
+    if (Array.isArray(safeValue)) {
+      images = safeValue;
+    } else if (typeof safeValue === "string" && safeValue.trim()) {
+      try {
+        const parsed = JSON.parse(safeValue);
+        images = Array.isArray(parsed)
+          ? parsed
+          : safeValue.split(/\n|,/).map(item => item.trim()).filter(Boolean);
+      } catch {
+        images = safeValue.split(/\n|,/).map(item => item.trim()).filter(Boolean);
+      }
+    }
+
+    control = `
+      <input
+        type="hidden"
+        name="${esc(key)}"
+        value="${esc(JSON.stringify(images))}"
+      >
+    `;
+  } else if (type === "textarea") {
     control = `
       <textarea
         name="${esc(key)}"
         rows="4"
         ${required ? "required" : ""}
         style="width:100%;box-sizing:border-box"
-      >${esc(Array.isArray(safeValue)
-        ? safeValue.join("\n")
-        : safeValue)}</textarea>
+      >${esc(safeValue)}</textarea>
     `;
   } else if (type === "select") {
     control = `
@@ -928,32 +1063,33 @@ function createField(field, value) {
           <option
             value="${esc(option)}"
             ${String(safeValue) === option ? "selected" : ""}
-          >
-            ${esc(option)}
-          </option>
+          >${esc(option)}</option>
         `).join("")}
       </select>
     `;
   } else if (type === "checkbox") {
     control = `
       <label style="display:flex;align-items:center;gap:8px">
-        <input
-          type="checkbox"
-          name="${esc(key)}"
-          ${safeValue ? "checked" : ""}
-        >
+        <input type="checkbox" name="${esc(key)}" ${safeValue ? "checked" : ""}>
         <span>${esc(label)}</span>
       </label>
     `;
-  } else if (type === "customer_select") {
+  } else if ([
+    "customer_select",
+    "supplier_select",
+    "product_select",
+    "inquiry_select",
+    "quotation_select"
+  ].includes(type)) {
     control = `
       <select
         name="${esc(key)}"
         ${required ? "required" : ""}
-        data-customer-select
+        data-foreign-select="${esc(type)}"
+        data-current-value="${esc(safeValue)}"
         style="width:100%;box-sizing:border-box"
       >
-        <option value="">Loading customers...</option>
+        <option value="">Loading...</option>
       </select>
     `;
   } else {
@@ -984,14 +1120,255 @@ function createField(field, value) {
   `;
 }
 
+/* ========================================
+   18. POPULATE FOREIGN KEY SELECTS
+======================================== */
+
+async function populateForeignSelects(modal) {
+  const selects = modal.querySelectorAll("[data-foreign-select]");
+
+  for (const select of selects) {
+    const type = select.dataset.foreignSelect;
+    const currentValue = select.dataset.currentValue || "";
+
+    try {
+      const options = await loadForeignOptions(type);
+
+      select.innerHTML = `
+        <option value="">Select ${esc(fieldLabel(type.replace("_select", "")))}</option>
+        ${options.map(option => `
+          <option
+            value="${esc(option.id)}"
+            ${option.id === currentValue ? "selected" : ""}
+          >${esc(option.label)}</option>
+        `).join("")}
+      `;
+
+      if (currentValue && !options.some(option => option.id === currentValue)) {
+        select.insertAdjacentHTML(
+          "beforeend",
+          `<option value="${esc(currentValue)}" selected>Existing linked record</option>`
+        );
+      }
+
+    } catch (error) {
+      console.error(`Unable to load ${type}:`, error);
+      select.innerHTML = `<option value="">Unable to load options</option>`;
+      select.disabled = true;
+    }
+  }
+}
 
 /* ========================================
-   17. EDITOR MODAL
+   19. PRODUCT IMAGE MANAGER
+======================================== */
+
+function setupProductImageManager(modal, row) {
+  const imageField = modal.querySelector('[name="images"]');
+  const fileInput = modal.querySelector("#product-image-files");
+  const dropzone = modal.querySelector("#image-dropzone");
+  const preview = modal.querySelector("#image-preview-list");
+  const status = modal.querySelector("#image-upload-status");
+
+  let imageItems = [];
+
+  try {
+    const parsed = JSON.parse(imageField.value || "[]");
+
+    imageItems = (Array.isArray(parsed) ? parsed : [])
+      .filter(url => typeof url === "string" && url.trim())
+      .map(url => ({
+        url,
+        file: null,
+        local: false
+      }));
+  } catch {
+    imageItems = [];
+  }
+
+  function syncImageField() {
+    imageField.value = JSON.stringify(
+      imageItems.map(item => item.url)
+    );
+  }
+
+  function renderImages() {
+    preview.innerHTML = imageItems.map((item, index) => `
+      <div class="image-preview-card">
+        <img
+          src="${esc(item.url)}"
+          alt="Product image ${index + 1}"
+        >
+
+        <span class="image-order">
+          ${index === 0 ? "MAIN IMAGE" : `IMAGE ${index + 1}`}
+          ${item.local ? " · NOT UPLOADED" : ""}
+        </span>
+
+        <div class="image-actions">
+          <button
+            type="button"
+            data-up="${index}"
+            ${index === 0 ? "disabled" : ""}
+            title="Move left"
+          >↑</button>
+
+          <button
+            type="button"
+            data-down="${index}"
+            ${index === imageItems.length - 1 ? "disabled" : ""}
+            title="Move right"
+          >↓</button>
+
+          <button
+            type="button"
+            data-remove="${index}"
+            class="image-remove"
+            title="Remove image"
+          >×</button>
+        </div>
+      </div>
+    `).join("");
+
+    syncImageField();
+  }
+
+  function addFiles(files) {
+    for (const file of Array.from(files || [])) {
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        showError(`${file.name}: Unsupported image format.`);
+        continue;
+      }
+
+      if (file.size > MAX_IMAGE_SIZE) {
+        showError(`${file.name}: Image exceeds the 6 MB limit.`);
+        continue;
+      }
+
+      const duplicate = imageItems.some(item =>
+        item.file &&
+        item.file.name === file.name &&
+        item.file.size === file.size
+      );
+
+      if (duplicate) continue;
+
+      imageItems.push({
+        url: URL.createObjectURL(file),
+        file,
+        local: true
+      });
+    }
+
+    renderImages();
+  }
+
+  fileInput.addEventListener("change", () => {
+    addFiles(fileInput.files);
+    fileInput.value = "";
+  });
+
+  dropzone.addEventListener("dragover", event => {
+    event.preventDefault();
+    dropzone.classList.add("drag-active");
+  });
+
+  dropzone.addEventListener("dragleave", () => {
+    dropzone.classList.remove("drag-active");
+  });
+
+  dropzone.addEventListener("drop", event => {
+    event.preventDefault();
+    dropzone.classList.remove("drag-active");
+    addFiles(event.dataTransfer.files);
+  });
+
+  preview.addEventListener("click", event => {
+    const up = event.target.closest("[data-up]");
+    const down = event.target.closest("[data-down]");
+    const remove = event.target.closest("[data-remove]");
+
+    if (up) {
+      const i = Number(up.dataset.up);
+
+      if (i > 0) {
+        [imageItems[i - 1], imageItems[i]] =
+          [imageItems[i], imageItems[i - 1]];
+      }
+    }
+
+    if (down) {
+      const i = Number(down.dataset.down);
+
+      if (i < imageItems.length - 1) {
+        [imageItems[i + 1], imageItems[i]] =
+          [imageItems[i], imageItems[i + 1]];
+      }
+    }
+
+    if (remove) {
+      const i = Number(remove.dataset.remove);
+      const item = imageItems[i];
+
+      if (item?.local) URL.revokeObjectURL(item.url);
+      imageItems.splice(i, 1);
+    }
+
+    renderImages();
+  });
+
+  renderImages();
+
+  return {
+    async upload() {
+      const pendingItems = imageItems.filter(item => item.local && item.file);
+
+      if (!pendingItems.length) {
+        syncImageField();
+        return;
+      }
+
+      const files = pendingItems.map(item => item.file);
+
+      const uploadedUrls = await uploadProductImages(files, message => {
+        status.textContent = message;
+      });
+
+      let uploadIndex = 0;
+
+      imageItems = imageItems.map(item => {
+        if (!item.local) return item;
+
+        URL.revokeObjectURL(item.url);
+
+        return {
+          url: uploadedUrls[uploadIndex++],
+          file: null,
+          local: false
+        };
+      });
+
+      renderImages();
+      status.textContent = "All images uploaded successfully.";
+    },
+
+    cleanup() {
+      imageItems.forEach(item => {
+        if (item.local) URL.revokeObjectURL(item.url);
+      });
+    }
+  };
+}
+
+/* ========================================
+   20. EDITOR MODAL
 ======================================== */
 
 async function openEditor(row, config) {
   const tableName = current;
   const modal = document.createElement("div");
+
+  injectImageStyles();
 
   modal.id = "admin-editor-modal";
 
@@ -1051,24 +1428,38 @@ async function openEditor(row, config) {
       ${quoteInfo}
 
       <form id="record-form">
-        ${config.fields.map(field => {
-          return createField(field, row?.[field[0]]);
-        }).join("")}
+        ${config.fields.map(field => createField(field, row?.[field[0]])).join("")}
 
         ${tableName === "products" ? `
-          <label style="display:block;margin-bottom:16px">
-            <strong>Upload product images</strong>
-            <input
-              type="file"
-              id="product-image-files"
-              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-              multiple
-              style="display:block;margin-top:8px"
-            >
-            <small>
-              Maximum 6 MB per image. Uploaded image URLs will be added to the Images field.
-            </small>
-          </label>
+          <div class="image-upload-section">
+            <div class="image-upload-heading">
+              <strong>Product Images</strong>
+              <span>Multiple images supported</span>
+            </div>
+
+            <div id="image-dropzone" class="image-dropzone">
+              <div class="upload-icon">↑</div>
+              <strong>Upload Product Images</strong>
+              <p>Drag and drop images here</p>
+
+              <label for="product-image-files" class="upload-button">
+                Choose Images
+              </label>
+
+              <small>JPG · PNG · WEBP · GIF · AVIF · Maximum 6 MB per image</small>
+
+              <input
+                type="file"
+                id="product-image-files"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+                multiple
+                hidden
+              >
+            </div>
+
+            <div id="image-preview-list" class="image-preview-list"></div>
+            <div id="image-upload-status" class="image-upload-status"></div>
+          </div>
         ` : ""}
 
         <div style="
@@ -1086,41 +1477,32 @@ async function openEditor(row, config) {
 
   document.body.appendChild(modal);
 
-  const close = () => modal.remove();
+  let imageManager = null;
 
-  $("#close-editor")?.addEventListener("click", close);
-  $("#cancel-editor")?.addEventListener("click", close);
+  if (tableName === "products") {
+    imageManager = setupProductImageManager(modal, row);
+  }
+
+  let closed = false;
+
+  const close = () => {
+    if (closed) return;
+    closed = true;
+
+    imageManager?.cleanup();
+    modal.remove();
+  };
+
+  modal.querySelector("#close-editor").addEventListener("click", close);
+  modal.querySelector("#cancel-editor").addEventListener("click", close);
 
   modal.addEventListener("click", event => {
     if (event.target === modal) close();
   });
 
-  // Populate customer dropdowns.
-  try {
-    const customerSelect = modal.querySelector("[data-customer-select]");
+  await populateForeignSelects(modal);
 
-    if (customerSelect) {
-      const customers = await loadCustomers();
-
-      customerSelect.innerHTML = `
-        <option value="">Select customer</option>
-        ${customers.map(customer => `
-          <option
-            value="${esc(customer.id)}"
-            ${customer.id === row?.customer_id ? "selected" : ""}
-          >
-            ${esc(customer.name)}
-            ${customer.email ? ` — ${esc(customer.email)}` : ""}
-          </option>
-        `).join("")}
-      `;
-    }
-  } catch (error) {
-    console.error("Customer loading error:", error);
-    showError(`Unable to load customers: ${error.message}`);
-  }
-
-  const recordForm = $("#record-form");
+  const recordForm = modal.querySelector("#record-form");
 
   recordForm.addEventListener("submit", async event => {
     event.preventDefault();
@@ -1129,7 +1511,7 @@ async function openEditor(row, config) {
 
     isSaving = true;
 
-    const saveButton = $("#save-record");
+    const saveButton = modal.querySelector("#save-record");
     const originalText = saveButton?.textContent || "Save";
 
     setButtonLoading(saveButton, true, originalText);
@@ -1161,30 +1543,25 @@ async function openEditor(row, config) {
           }
         }
 
-        if (key === "images") {
-          obj[key] = String(value)
-            .split(/\n|,/)
-            .map(item => item.trim())
-            .filter(Boolean);
+        if (type === "images") {
+          try {
+            const parsed = JSON.parse(value);
+            obj[key] = Array.isArray(parsed) ? parsed : [];
+          } catch {
+            obj[key] = [];
+          }
         } else {
           obj[key] = value;
         }
       }
 
-      // Upload product images if selected.
-      if (tableName === "products") {
-        const fileInput = $("#product-image-files");
-        const files = Array.from(fileInput?.files || []);
+      // Upload pending product images before saving product record.
+      if (tableName === "products" && imageManager) {
+        await imageManager.upload();
 
-        if (files.length) {
-          const uploadedUrls = await uploadProductImages(files);
-
-          const existingImages = Array.isArray(obj.images)
-            ? obj.images
-            : [];
-
-          obj.images = [...existingImages, ...uploadedUrls];
-        }
+        obj.images = JSON.parse(
+          recordForm.querySelector('[name="images"]').value || "[]"
+        );
       }
 
       /* ----------------------------------------
@@ -1193,8 +1570,6 @@ async function openEditor(row, config) {
 
       if (tableName === "quotations") {
         if (row) {
-          // Update an existing quotation.
-          // quote_no is not included in obj and remains unchanged.
           const { error } = await sb
             .from("quotations")
             .update(obj)
@@ -1202,15 +1577,12 @@ async function openEditor(row, config) {
 
           if (error) throw error;
 
-          modal.remove();
+          close();
           await render();
-
           alert("Quotation updated successfully.");
           return;
         }
 
-        // Insert without quote_no.
-        // The database trigger generates the number.
         const { data: savedRecord, error } = await sb
           .from("quotations")
           .insert(obj)
@@ -1225,8 +1597,7 @@ async function openEditor(row, config) {
           );
         }
 
-        modal.remove();
-
+        close();
         await render();
 
         alert(
@@ -1255,8 +1626,7 @@ async function openEditor(row, config) {
 
       if (result.error) throw result.error;
 
-      modal.remove();
-
+      close();
       await render();
 
       alert(
@@ -1268,19 +1638,19 @@ async function openEditor(row, config) {
     } catch (error) {
       console.error("Save error:", error);
       showError(error.message || "Unable to save record.");
+
     } finally {
       isSaving = false;
 
-      if (document.body.contains(modal)) {
+      if (!closed && document.body.contains(modal)) {
         setButtonLoading(saveButton, false, originalText);
       }
     }
   });
 }
 
-
 /* ========================================
-   18. DELETE RECORD
+   21. DELETE RECORD
 ======================================== */
 
 async function removeRow(row) {
@@ -1304,7 +1674,6 @@ async function removeRow(row) {
     if (error) throw error;
 
     await render();
-
     alert("Record deleted successfully.");
 
   } catch (error) {
@@ -1313,9 +1682,8 @@ async function removeRow(row) {
   }
 }
 
-
 /* ========================================
-   19. MAIN RENDER FUNCTION
+   22. MAIN RENDER FUNCTION
 ======================================== */
 
 async function render() {
@@ -1346,20 +1714,16 @@ async function render() {
   }
 }
 
-
 /* ========================================
-   20. AUTH STATE
+   23. AUTH STATE
 ======================================== */
 
 sb.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") {
     user = null;
 
-    const app = $("#app");
-    const loginPanel = $("#login-panel");
-
-    if (app) app.hidden = true;
-    if (loginPanel) loginPanel.hidden = false;
+    if ($("#app")) $("#app").hidden = true;
+    if ($("#login-panel")) $("#login-panel").hidden = false;
 
     showLoginMessage("");
   }
@@ -1369,9 +1733,8 @@ sb.auth.onAuthStateChange((event, session) => {
   }
 });
 
-
 /* ========================================
-   21. START APPLICATION
+   24. START APPLICATION
 ======================================== */
 
 boot();
