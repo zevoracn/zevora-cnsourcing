@@ -1,4 +1,4 @@
-
+```javascript
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 /* ========================================
@@ -37,7 +37,170 @@ menu?.addEventListener("click", () => {
 });
 
 /* ========================================
-   3. INQUIRY FORM
+   3. SUCCESS MODAL
+   Dynamically generated - no HTML/CSS editing needed
+======================================== */
+
+function createSuccessModal() {
+  if ($("#success-modal")) return;
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    .success-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(20, 35, 25, 0.55);
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    .success-modal.show {
+      display: flex;
+    }
+
+    .success-modal-content {
+      width: min(420px, 100%);
+      box-sizing: border-box;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 38px 30px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,.18);
+      animation: successModalIn .25s ease;
+    }
+
+    .success-modal-icon {
+      width: 58px;
+      height: 58px;
+      margin: 0 auto 18px;
+      border-radius: 50%;
+      background: #e5f2e5;
+      color: #477c50;
+      font-size: 32px;
+      line-height: 58px;
+      font-weight: 700;
+    }
+
+    .success-modal-content h2 {
+      margin: 0 0 12px;
+      color: #263b2d;
+      font-size: 26px;
+    }
+
+    .success-modal-content p {
+      color: #68756b;
+      line-height: 1.7;
+      margin: 0 0 24px;
+      font-size: 15px;
+    }
+
+    .success-modal-content button {
+      border: 0;
+      border-radius: 30px;
+      padding: 12px 38px;
+      background: #527c59;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s ease;
+    }
+
+    .success-modal-content button:hover {
+      background: #3f6747;
+    }
+
+    @keyframes successModalIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .success-modal-content {
+        padding: 32px 24px;
+      }
+
+      .success-modal-content h2 {
+        font-size: 24px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const modal = document.createElement("div");
+  modal.id = "success-modal";
+  modal.className = "success-modal";
+
+  modal.innerHTML = `
+    <div class="success-modal-content" role="dialog"
+         aria-modal="true" aria-labelledby="success-modal-title">
+
+      <div class="success-modal-icon">✓</div>
+
+      <h2 id="success-modal-title">Thank You!</h2>
+
+      <p>
+        Your inquiry has been successfully submitted.
+        Our team will contact you soon.
+      </p>
+
+      <button type="button" id="success-modal-close">
+        OK
+      </button>
+
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  const closeModal = () => {
+    modal.classList.remove("show");
+    document.body.style.overflow = "";
+  };
+
+  modal.querySelector("#success-modal-close")
+    ?.addEventListener("click", closeModal);
+
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) {
+      closeModal();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && modal.classList.contains("show")) {
+      closeModal();
+    }
+  });
+}
+
+function showSuccessModal() {
+  createSuccessModal();
+
+  const modal = $("#success-modal");
+
+  if (modal) {
+    modal.classList.add("show");
+    document.body.style.overflow = "hidden";
+
+    modal.querySelector("#success-modal-close")?.focus();
+  }
+}
+
+/* ========================================
+   4. INQUIRY FORM
 ======================================== */
 
 const form = $("#inquiry-form");
@@ -69,318 +232,4 @@ form?.addEventListener("submit", async (event) => {
   }
 
   const payload = Object.fromEntries(
-    new FormData(form).entries()
-  );
-
-  button.disabled = true;
-  button.textContent = "Submitting...";
-
-  message.classList.remove("error");
-
-  try {
-    const { data, error } = await supabase.functions.invoke(
-      "submit-inquiry",
-      { body: payload }
-    );
-
-    if (error) throw error;
-
-    form.reset();
-
-    message.textContent =
-      "Thank you! Your inquiry has been received. Our team will contact you soon.";
-
-  } catch (err) {
-    console.error("Inquiry submission error:", err);
-
-    message.textContent =
-      "We couldn't submit your inquiry. Please try again or contact us by email.";
-
-    message.classList.add("error");
-
-  } finally {
-    button.disabled = false;
-    button.textContent = "Submit inquiry ↗";
-  }
-});
-
-
-/* ========================================
-   4. PRODUCT LIST PAGE
-======================================== */
-
-const grid = $("#product-grid");
-
-if (grid) {
-  const search = $("#product-search");
-  const category = $("#category-filter");
-
-  let products = [];
-
-  // Render simple product cards
-  const render = () => {
-    const q = (search?.value || "").toLowerCase().trim();
-    const c = category?.value || "";
-
-    const filtered = products.filter((p) => {
-      const matchesCategory = !c || p.category === c;
-
-      const searchableText = `
-        ${p.name}
-        ${p.category}
-        ${p.description || ""}
-      `.toLowerCase();
-
-      const matchesSearch = searchableText.includes(q);
-
-      return matchesCategory && matchesSearch;
-    });
-
-    grid.innerHTML = filtered.length
-      ? filtered.map((p) => `
-        <article class="product-card">
-          <a href="product.html?id=${encodeURIComponent(p.id)}">
-            <div class="product-image">
-              ${
-                p.images?.[0]
-                  ? `<img
-                      src="${escapeHtml(p.images[0])}"
-                      alt="${escapeHtml(p.name)}"
-                      onerror="this.style.display='none'"
-                    >`
-                  : `<div class="product-image-placeholder">ZEVORA</div>`
-              }
-            </div>
-
-            <h3>${escapeHtml(p.name)}</h3>
-          </a>
-        </article>
-      `).join("")
-      : `
-        <div class="empty-state">
-          No published products found.
-        </div>
-      `;
-  };
-
-  // Load published products
-  try {
-    if (SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")) {
-      throw new Error("Supabase Publishable Key is not configured.");
-    }
-
-    const { data, error } = await supabase
-      .from("products")
-      .select("id,name,category,description,images")
-      .eq("is_published", true)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    products = data || [];
-
-    // Populate category filter
-    if (category) {
-      [...new Set(
-        products.map((p) => p.category).filter(Boolean)
-      )]
-        .sort()
-        .forEach((c) => {
-          category.add(new Option(c, c));
-        });
-    }
-
-    render();
-
-  } catch (error) {
-    console.error("Product catalogue loading error:", error);
-
-    grid.innerHTML = `
-      <div class="empty-state">
-        Product catalogue is temporarily unavailable.
-        Please contact our team.
-      </div>
-    `;
-  }
-
-  search?.addEventListener("input", render);
-  category?.addEventListener("change", render);
-}
-
-
-
-/* ========================================
-   5. PRODUCT DETAIL PAGE
-======================================== */
-
-const detail = $("#product-detail");
-
-if (detail) {
-  const id = new URLSearchParams(location.search).get("id");
-
-  // Format product content
-  function formatProductText(value) {
-    const lines = String(value || "")
-      .replace(/\r\n/g, "\n")
-      .split("\n")
-      .map(line => line.trim())
-      .filter(Boolean);
-
-    let html = "";
-    let listOpen = false;
-
-    const closeList = () => {
-      if (listOpen) {
-        html += "</ul>";
-        listOpen = false;
-      }
-    };
-
-    lines.forEach(line => {
-      const content = escapeHtml(line).replace(
-        /\*\*(.+?)\*\*/g,
-        "<strong>$1</strong>"
-      );
-
-      // Section heading
-      if (/^\*\*.+\*\*$/.test(line)) {
-        closeList();
-        html += `<h4>${content.replace(/\*\*/g, "")}</h4>`;
-      }
-      // Bullet points
-      else if (/^[-•]\s+/.test(line)) {
-        if (!listOpen) {
-          html += "<ul>";
-          listOpen = true;
-        }
-        html += `<li>${content.replace(/^[-•]\s+/, "")}</li>`;
-      }
-      // Normal text
-      else {
-        closeList();
-        html += `<p>${content}</p>`;
-      }
-    });
-
-    closeList();
-    return html;
-  }
-
-  try {
-    if (!id || SUPABASE_PUBLISHABLE_KEY.startsWith("YOUR_")) {
-      throw new Error("Product ID or Supabase configuration is missing.");
-    }
-
-    const { data: p, error } = await supabase
-      .from("products")
-      .select(`
-        id,
-        name,
-        category,
-        description,
-        specifications,
-        materials,
-        available_options,
-        images
-      `)
-      .eq("id", id)
-      .eq("is_published", true)
-      .single();
-
-    if (error) throw error;
-
-    document.title = `${p.name} | ZEVORA`;
-
-    detail.innerHTML = `
-      <div class="detail-grid">
-
-        <div class="detail-image">
-          ${
-            p.images?.[0]
-              ? `<img src="${escapeHtml(p.images[0])}"
-                     alt="${escapeHtml(p.name)}">`
-              : `<div class="detail-image-placeholder">ZEVORA</div>`
-          }
-        </div>
-
-        <div class="detail-copy">
-
-          <span class="eyebrow">
-            ${escapeHtml(p.category || "PRODUCT")}
-          </span>
-
-          <h1>${escapeHtml(p.name)}</h1>
-
-          <p class="detail-description">
-            ${escapeHtml(p.description || "")}
-          </p>
-
-          <div class="detail-sections">
-
-            <section class="detail-section">
-              <h3>Materials</h3>
-              <div class="detail-content">
-                ${formatProductText(p.materials || "To be confirmed")}
-              </div>
-            </section>
-
-            <section class="detail-section">
-              <h3>Specifications</h3>
-              <div class="detail-content">
-                ${formatProductText(p.specifications || "Available upon inquiry")}
-              </div>
-            </section>
-
-            <section class="detail-section">
-              <h3>Options</h3>
-              <div class="detail-content">
-                ${formatProductText(p.available_options || "Please contact us")}
-              </div>
-            </section>
-
-          </div>
-
-          <a
-            class="btn btn-orange detail-inquiry"
-            href="index.html#contact"
-            data-inquiry="${escapeHtml(p.name)}"
-          >
-            Inquire about this product ↗
-          </a>
-
-        </div>
-      </div>
-    `;
-
-    detail.querySelector("[data-inquiry]")?.addEventListener("click", () => {
-      sessionStorage.setItem("zevora-inquiry-product", p.name);
-    });
-
-  } catch (error) {
-    console.error("Product detail loading error:", error);
-
-    detail.innerHTML = `
-      <div class="empty-state">
-        This product is unavailable or has not been published.
-        <a href="products.html">Browse products</a>.
-      </div>
-    `;
-  }
-}
-
-/* ========================================
-   6. HTML ESCAPE
-======================================== */
-
-function escapeHtml(value) {
-  return String(value ?? "").replace(
-    /[&<>"']/g,
-    (c) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[c]
-  );
-}
+    new FormData(form
