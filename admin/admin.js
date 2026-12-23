@@ -654,7 +654,6 @@ function injectModalStyles() {
 
   document.head.appendChild(style);
 }
-}
 
 /* ========================================
    6. IMAGE UPLOAD CSS
