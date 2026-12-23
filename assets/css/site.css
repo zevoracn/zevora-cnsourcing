@@ -58,7 +58,10 @@ h1, h2, h3 { font-family: 'Montserrat', Arial, sans-serif; }
 .brand-word strong { font: 800 17px 'Montserrat', Arial, sans-serif; }
 .brand-word small { margin-top: 4px; font-size: 8px; font-weight: 800; letter-spacing: .16em; }
 .nav { display: flex; align-items: center; gap: 30px; font-size: 12px; font-weight: 800; }
-.nav a:not(.nav-cta) { position: relative; padding: 8px 0; }
+.nav a:not(.nav-cta):not(.btn) {
+  position: relative;
+  padding: 8px 0;
+}
 .nav a:not(.nav-cta):hover, .nav a.active { color: var(--mint-dark); }
 .nav a.active::after {
   content: ""; position: absolute; height: 3px; border-radius: 5px;
@@ -359,6 +362,29 @@ h1 em, h2 em { color: var(--mint-dark); font-style: normal; }
 .logo-mark { width: 42px; height: 42px; border-radius: 13px; background: var(--mint-dark); color: white; display: grid; place-items: center; font-size: 23px; font-weight: 800; }
 .btn { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; padding: 13px 22px; font-size: 12px; font-weight: 800; cursor: pointer; }
 .btn-orange { background: var(--orange); color: white; }
+/* FIX: Homepage inquiry button */
+.nav a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+  max-width: 100%;
+  padding: 13px 22px;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-sizing: border-box;
+  position: static;
+}
+
+@media (max-width: 700px) {
+  .nav a.btn {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+}
 .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 55px; align-items: center; padding: 60px 0 70px; }
 .hero-copy > p { max-width: 500px; color: var(--muted); font-size: 16px; }
 .hero-image { height: 450px; border-radius: 28px; overflow: hidden; background: var(--mint); }
