@@ -89,30 +89,6 @@ const tables = {
     ]
   },
 
-  supplier_products: {
-    title: "Supplier Products",
-    cols: [
-      "supplier_id",
-      "product_id",
-      "supplier_product_name",
-      "unit_cost",
-      "currency",
-      "moq",
-      "lead_time_days"
-    ],
-    fields: [
-      ["supplier_id", "Supplier", "supplier_select", 1],
-      ["product_id", "Product", "product_select"],
-      ["supplier_sku", "Supplier SKU", "text"],
-      ["supplier_product_name", "Supplier product name", "text", 1],
-      ["unit_cost", "Supplier unit cost", "number"],
-      ["currency", "Currency", "text"],
-      ["moq", "MOQ", "number"],
-      ["lead_time_days", "Lead time (days)", "number"],
-      ["notes", "Notes", "textarea"]
-    ]
-  },
-
   quotations: {
     title: "Quotations",
     cols: ["quote_no", "customer_id", "status", "currency", "valid_until"],
@@ -521,6 +497,7 @@ function injectAdminStyles() {
 
 /* ========================================
    5B. EDITOR MODAL CSS
+   FIXED HEADER + SCROLLABLE FORM BODY
 ======================================== */
 
 function injectModalStyles() {
@@ -531,123 +508,139 @@ function injectModalStyles() {
 
   style.textContent = `
     .zevora-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgba(20, 35, 28, 0.48);
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
+      position:fixed;
+      inset:0;
+      z-index:9999;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      background:rgba(20,35,28,.48);
+      overflow:hidden;
     }
 
     .zevora-modal-card {
-      width: min(720px, 100%);
-      max-height: calc(100vh - 40px);
-      display: flex;
-      flex-direction: column;
-      background: #ffffff;
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.18);
-      margin: auto;
+      width:min(720px,100%);
+      height:min(860px,calc(100dvh - 40px));
+      max-height:calc(100vh - 40px);
+      max-height:calc(100dvh - 40px);
+      min-height:0;
+      display:flex;
+      flex-direction:column;
+      background:#fff;
+      border-radius:20px;
+      overflow:hidden;
+      box-shadow:0 20px 60px rgba(0,0,0,.18);
+      margin:auto;
     }
 
     .zevora-modal-header {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 22px 26px;
-      border-bottom: 1px solid #e8eee8;
-      background: #ffffff;
+      flex:0 0 auto;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+      padding:22px 26px;
+      border-bottom:1px solid #e8eee8;
+      background:#fff;
     }
 
     .zevora-modal-header h2 {
-      margin: 0;
-      font-size: 21px;
-      font-weight: 700;
-      color: #254536;
+      margin:0;
+      font-size:21px;
+      font-weight:700;
+      color:#254536;
+    }
+
+    .zevora-modal-card form {
+      flex:1 1 auto;
+      min-height:0;
+      height:0;
+      display:flex;
+      flex-direction:column;
+      overflow:hidden;
     }
 
     .zevora-modal-body {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
-      padding: 24px 26px;
+      flex:1 1 0;
+      min-height:0;
+      height:0;
+      overflow-y:auto;
+      overflow-x:hidden;
+      overscroll-behavior-y:contain;
+      -webkit-overflow-scrolling:touch;
+      touch-action:pan-y;
+      padding:24px 26px;
     }
 
     .zevora-modal-footer {
-      flex: 0 0 auto;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 12px;
-      padding: 18px 26px;
-      border-top: 1px solid #e8eee8;
-      background: #ffffff;
+      flex:0 0 auto;
+      display:flex;
+      justify-content:flex-end;
+      align-items:center;
+      gap:12px;
+      padding:18px 26px;
+      border-top:1px solid #e8eee8;
+      background:#fff;
     }
 
     .z-modal-close,
     .z-modal-cancel,
     .z-modal-save {
-      border: 0;
-      border-radius: 10px;
-      padding: 11px 20px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
+      border:0;
+      border-radius:10px;
+      padding:11px 20px;
+      font-size:14px;
+      font-weight:600;
+      cursor:pointer;
     }
 
     .z-modal-close {
-      padding: 6px 10px;
-      background: transparent;
-      color: #64746a;
-      font-size: 22px;
+      padding:6px 10px;
+      background:transparent;
+      color:#64746a;
+      font-size:22px;
     }
 
     .z-modal-cancel {
-      background: #edf2ed;
-      color: #40594a;
+      background:#edf2ed;
+      color:#40594a;
     }
 
     .z-modal-save {
-      background: #315d46;
-      color: #ffffff;
+      background:#315d46;
+      color:#fff;
     }
 
     .z-modal-save:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
+      opacity:.55;
+      cursor:not-allowed;
     }
 
-    @media (max-width: 600px) {
+    @media(max-width:600px) {
       .zevora-modal {
-        padding: 10px;
-        align-items: center;
+        padding:10px;
       }
 
       .zevora-modal-card {
-        width: 100%;
-        max-height: calc(100vh - 20px);
-        border-radius: 16px;
+        width:100%;
+        height:calc(100vh - 20px);
+        height:calc(100dvh - 20px);
+        max-height:calc(100vh - 20px);
+        max-height:calc(100dvh - 20px);
+        border-radius:16px;
       }
 
       .zevora-modal-header {
-        padding: 17px 18px;
+        padding:17px 18px;
       }
 
       .zevora-modal-body {
-        padding: 18px;
+        padding:18px;
       }
 
       .zevora-modal-footer {
-        padding: 14px 18px;
+        padding:14px 18px;
       }
     }
   `;
@@ -885,6 +878,7 @@ async function uploadProductImages(files, onProgress) {
 
   return uploadedUrls;
 }
+
 /* ========================================
    8. AUTHENTICATION
 ======================================== */
@@ -977,9 +971,9 @@ if (loginForm) {
 async function showApp() {
   if (!user) return false;
 
-  // Hide the legacy Inquiries admin navigation.
+  // Hide legacy Inquiries and Supplier Products navigation.
   document.querySelectorAll(
-    '[data-view="customer_inquiries"]'
+    '[data-view="customer_inquiries"], [data-view="supplier_products"]'
   ).forEach(item => {
     item.hidden = true;
     item.style.display = "none";
@@ -1048,7 +1042,6 @@ async function showApp() {
     return false;
   }
 }
-
 /* ========================================
    11. SIGN OUT
 ======================================== */
@@ -2208,7 +2201,15 @@ async function openEditor(row, config) {
 
   document.body.appendChild(modal);
 
+  // Lock background page scrolling.
   document.body.style.overflow = "hidden";
+
+  // Reset the form's internal scroll position.
+  const modalBody = modal.querySelector(".zevora-modal-body");
+
+  if (modalBody) {
+    modalBody.scrollTop = 0;
+  }
 
   let imageManager = null;
   let closed = false;
