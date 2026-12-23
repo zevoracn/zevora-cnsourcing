@@ -127,18 +127,28 @@ const tables = {
     ]
   },
 
-  documents: {
+    documents: {
     title: "Documents",
     cols: [
       "document_no",
-      "document_type",
+      "document_title",
       "customer_name",
       "document_date",
       "currency",
       "total",
       "status"
     ],
-    fields: [
+    labels: {
+      document_no: "Document No.",
+      document_title: "Document",
+      customer_name: "Customer",
+      document_date: "Date",
+      currency: "Currency",
+      total: "Total",
+      status: "Status"
+    },
+    fields: []
+  }
       ["document_type", "Document Type", "select", 1,
         ["QUO", "PI", "CI", "PL"]
       ],
@@ -1488,26 +1498,26 @@ function drawRows(config, rows) {
           <div class="zevora-row-actions">
 
             ${
-              current === "documents"
-                ? `
-                  <button
-                    type="button"
-                    class="z-btn z-btn-edit"
-                    data-export="${esc(String(row.id))}"
-                  >
-                    ↓ Excel
-                  </button>
-                `
-                : ""
-            }
+  current === "documents"
+    ? `
+      <button
+        type="button"
+        class="z-btn z-btn-edit"
+        data-export-excel="${esc(String(row.id))}"
+      >
+        ↓ Excel
+      </button>
 
-            <button
-              type="button"
-              class="z-btn z-btn-edit"
-              data-edit="${esc(String(row.id))}"
-            >
-              ✎ Edit
-            </button>
+      <button
+        type="button"
+        class="z-btn z-btn-edit"
+        data-export-pdf="${esc(String(row.id))}"
+      >
+        ↓ PDF
+      </button>
+    `
+    : ""
+}
 
             <button
               type="button"
@@ -1569,11 +1579,47 @@ function drawRows(config, rows) {
     });
   });
 
-  target.querySelectorAll("[data-export]").forEach(button => {
+    target.querySelectorAll("[data-export-excel]").forEach(button => {
     button.addEventListener("click", async () => {
       const row = rows.find(
-        item => String(item.id) === button.dataset.export
+        item => String(item.id) === button.dataset.exportExcel
       );
+
+      if (!row) return;
+
+      try {
+        button.disabled = true;
+        button.textContent = "Exporting...";
+
+        await exportDocumentExcel(row);
+
+      } catch (error) {
+        console.error("Excel export error:", error);
+        showError(error.message || "Unable to export Excel.");
+
+      } finally {
+        button.disabled = false;
+        button.textContent = "↓ Excel";
+      }
+    });
+  });
+
+  target.querySelectorAll("[data-export-pdf]").forEach(button => {
+    button.addEventListener("click", () => {
+      const row = rows.find(
+        item => String(item.id) === button.dataset.exportPdf
+      );
+
+      if (!row) return;
+
+      try {
+        exportDocumentPDF(row);
+      } catch (error) {
+        console.error("PDF export error:", error);
+        showError(error.message || "Unable to export PDF.");
+      }
+    });
+  });
 
       if (!row) return;
 
@@ -2160,6 +2206,55 @@ function setupProductImageManager(modal, row) {
    20B. EXCEL EXPORT
 ======================================== */
 
+/* ========================================
+   20B. DOCUMENT EXPORT
+   EXCEL + PDF
+======================================== */
+
+function getDocumentTitle(row) {
+  if (row.document_title) return row.document_title;
+
+  const type = String(row.document_type || "").toUpperCase();
+
+  const titles = {
+    PI: "Proforma Invoice",
+    CI: "Commercial Invoice",
+    INV: "Invoice",
+    PL: "Packing List",
+    QUO: "Quotation",
+    CT: "Sales Contract"
+  };
+
+  return titles[type] || "Business Document";
+}
+
+function getDocumentItems(row) {
+  return Array.isArray(row.items) ? row.items : [];
+}
+
+function getDocumentItemRows(row) {
+  return getDocumentItems(row).map((item, index) => ({
+    No: index + 1,
+    "Product Name": item.name || item.product_name || "",
+    Description: item.description || "",
+    Specification: item.specification || "",
+    Quantity: Number(item.quantity || 0),
+    Unit: item.unit || "PCS",
+    "Unit Price": Number(item.unit_price || 0),
+    Amount: Number(
+      item.amount ??
+      Number(item.quantity || 0) * Number(item.unit_price || 0)
+    )
+  }));
+}
+
+function getDocumentFilename(row, extension) {
+  const base = row.document_no ||
+    `${row.document_type || "ZEVORA"}-${row.document_date || ""}`;
+
+  return base.replace(/[^a-zA-Z0-9_-]/g, "_") + extension;
+}
+
 async function loadExcelLibrary() {
   if (window.XLSX) return;
 
@@ -2179,6 +2274,313 @@ async function loadExcelLibrary() {
 }
 
 async function exportDocumentExcel(row) {
+  await loadExcelLibrary();
+
+  const seller = row.seller_info || {};
+  const buyer = row.buyer_info || {};
+  const shippingInfo = row.shipping_info || {};
+  const extra = row.extra_data || {};
+
+  const infoRows = [
+    ["Document", getDocumentTitle(row)],
+    ["Document No.", row.document_no || ""],
+    ["Document Type", row.document_type || ""],
+    ["Document Date", row.document_date || ""],
+    ["Valid Until", row.valid_until || ""],
+    ["Due Date", row.due_date || ""],
+    ["Currency", row.currency || "USD"],
+    ["Status", row.status || "Draft"],
+    [],
+    ["Seller Information", ""],
+    ...Object.entries(seller),
+    [],
+    ["Buyer Information", ""],
+    ...Object.entries(buyer),
+    [],
+    ["Shipping Information", ""],
+    ...Object.entries(shippingInfo),
+    [],
+    ["Port of Loading", row.port_of_loading || ""],
+    ["Destination", row.destination || ""],
+    ["Incoterms", row.incoterms || ""],
+    ["Payment Terms", row.payment_terms || ""],
+    [],
+    ["Subtotal", Number(row.subtotal || 0)],
+    ["Discount", Number(row.discount || 0)],
+    ["Shipping", Number(row.shipping || 0)],
+    ["Other Charges", Number(row.other_charges || 0)],
+    ["Total", Number(row.total || 0)],
+    [],
+    ["Additional Information", ""],
+    ...Object.entries(extra),
+    [],
+    ["Remarks", row.remarks || ""]
+  ];
+
+  const workbook = XLSX.utils.book_new();
+
+  const infoSheet = XLSX.utils.aoa_to_sheet(infoRows);
+  const itemsSheet = XLSX.utils.json_to_sheet(
+    getDocumentItemRows(row)
+  );
+
+  infoSheet["!cols"] = [
+    { wch: 28 },
+    { wch: 48 }
+  ];
+
+  itemsSheet["!cols"] = [
+    { wch: 8 },
+    { wch: 28 },
+    { wch: 38 },
+    { wch: 28 },
+    { wch: 12 },
+    { wch: 12 },
+    { wch: 16 },
+    { wch: 16 }
+  ];
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    infoSheet,
+    "Document"
+  );
+
+  XLSX.utils.book_append_sheet(
+    workbook,
+    itemsSheet,
+    "Items"
+  );
+
+  XLSX.writeFile(
+    workbook,
+    getDocumentFilename(row, ".xlsx")
+  );
+}
+
+function exportDocumentPDF(row) {
+  const seller = row.seller_info || {};
+  const buyer = row.buyer_info || {};
+  const shippingInfo = row.shipping_info || {};
+  const extra = row.extra_data || {};
+  const items = getDocumentItemRows(row);
+
+  const objectRows = object => Object.entries(object)
+    .map(([key, value]) => `
+      <tr>
+        <th>${esc(fieldLabel(key))}</th>
+        <td>${esc(format(value))}</td>
+      </tr>
+    `).join("");
+
+  const itemRows = items.map(item => `
+    <tr>
+      <td>${esc(item.No)}</td>
+      <td>${esc(item["Product Name"])}</td>
+      <td>${esc(item.Description)}</td>
+      <td>${esc(item.Specification)}</td>
+      <td>${esc(item.Quantity)}</td>
+      <td>${esc(item.Unit)}</td>
+      <td>${esc(item["Unit Price"])}</td>
+      <td>${esc(item.Amount)}</td>
+    </tr>
+  `).join("");
+
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    throw new Error(
+      "The PDF window was blocked. Please allow pop-ups and try again."
+    );
+  }
+
+  printWindow.document.open();
+
+  printWindow.document.write(`
+    <!doctype html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>${esc(getDocumentFilename(row, ""))}</title>
+
+      <style>
+        @page {
+          size: A4 landscape;
+          margin: 14mm;
+        }
+
+        * {
+          box-sizing: border-box;
+        }
+
+        body {
+          margin: 0;
+          color: #263b30;
+          font-family: Arial, sans-serif;
+          font-size: 11px;
+        }
+
+        h1 {
+          margin: 0 0 8px;
+          color: #315d46;
+          font-size: 25px;
+        }
+
+        h2 {
+          margin: 20px 0 8px;
+          color: #315d46;
+          font-size: 14px;
+        }
+
+        .document-no {
+          color: #65776b;
+          margin-bottom: 20px;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 14px;
+        }
+
+        th, td {
+          padding: 7px;
+          border: 1px solid #dce5dd;
+          text-align: left;
+          vertical-align: top;
+          overflow-wrap: anywhere;
+        }
+
+        th {
+          background: #f0f5f0;
+        }
+
+        .meta th {
+          width: 20%;
+        }
+
+        .items {
+          font-size: 9px;
+        }
+
+        .totals {
+          width: 42%;
+          margin-left: auto;
+        }
+
+        .remarks {
+          white-space: pre-wrap;
+        }
+
+        .print-note {
+          margin-top: 24px;
+          color: #819087;
+          font-size: 9px;
+        }
+
+        @media screen {
+          body {
+            padding: 24px;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+
+      <h1>${esc(getDocumentTitle(row))}</h1>
+
+      <div class="document-no">
+        Document No.: <strong>${esc(row.document_no || "—")}</strong>
+      </div>
+
+      <table class="meta">
+        <tr>
+          <th>Customer</th>
+          <td>${esc(row.customer_name || buyer.name || "—")}</td>
+          <th>Date</th>
+          <td>${esc(row.document_date || "—")}</td>
+        </tr>
+        <tr>
+          <th>Currency</th>
+          <td>${esc(row.currency || "USD")}</td>
+          <th>Status</th>
+          <td>${esc(row.status || "Draft")}</td>
+        </tr>
+        <tr>
+          <th>Valid Until</th>
+          <td>${esc(row.valid_until || "—")}</td>
+          <th>Due Date</th>
+          <td>${esc(row.due_date || "—")}</td>
+        </tr>
+      </table>
+
+      <h2>Seller Information</h2>
+      <table>${objectRows(seller) || "<tr><td>—</td></tr>"}</table>
+
+      <h2>Buyer Information</h2>
+      <table>${objectRows(buyer) || "<tr><td>—</td></tr>"}</table>
+
+      <h2>Product Items</h2>
+      <table class="items">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Product</th>
+            <th>Description</th>
+            <th>Specification</th>
+            <th>Qty</th>
+            <th>Unit</th>
+            <th>Unit Price</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itemRows || '<tr><td colspan="8">No items</td></tr>'}
+        </tbody>
+      </table>
+
+      <table class="totals">
+        <tr><th>Subtotal</th><td>${esc(row.subtotal || 0)} ${esc(row.currency || "USD")}</td></tr>
+        <tr><th>Discount</th><td>${esc(row.discount || 0)}</td></tr>
+        <tr><th>Shipping</th><td>${esc(row.shipping || 0)}</td></tr>
+        <tr><th>Other Charges</th><td>${esc(row.other_charges || 0)}</td></tr>
+        <tr><th>Total</th><td><strong>${esc(row.total || 0)} ${esc(row.currency || "USD")}</strong></td></tr>
+      </table>
+
+      <h2>Shipping Information</h2>
+      <table>
+        ${objectRows(shippingInfo)}
+        <tr><th>Incoterms</th><td>${esc(row.incoterms || "—")}</td></tr>
+        <tr><th>Port of Loading</th><td>${esc(row.port_of_loading || "—")}</td></tr>
+        <tr><th>Destination</th><td>${esc(row.destination || "—")}</td></tr>
+        <tr><th>Payment Terms</th><td>${esc(row.payment_terms || "—")}</td></tr>
+      </table>
+
+      <h2>Additional Information</h2>
+      <table>${objectRows(extra) || "<tr><td>—</td></tr>"}</table>
+
+      <h2>Remarks</h2>
+      <div class="remarks">${esc(row.remarks || "—")}</div>
+
+      <div class="print-note">
+        Generated by ZEVORA China Sourcing
+      </div>
+
+      <script>
+        window.onload = function() {
+          setTimeout(function() {
+            window.print();
+          }, 300);
+        };
+      <\/script>
+
+    </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+} {
   try {
     await loadExcelLibrary();
 
@@ -2262,6 +2664,558 @@ async function exportDocumentExcel(row) {
     console.error("Excel export failed:", error);
     throw error;
   }
+}
+/* ========================================
+   20C. DOCUMENT EDITOR
+======================================== */
+
+const DOCUMENT_TYPES = {
+  PI: {
+    type: "INV",
+    title: "Proforma Invoice",
+    prefix: "INV"
+  },
+  CI: {
+    type: "INV",
+    title: "Commercial Invoice",
+    prefix: "INV"
+  },
+  PL: {
+    type: "PL",
+    title: "Packing List",
+    prefix: "PL"
+  },
+  QUO: {
+    type: "QUO",
+    title: "Quotation",
+    prefix: "QUO"
+  },
+  CT: {
+    type: "CT",
+    title: "Sales Contract",
+    prefix: "CT"
+  }
+};
+
+function documentEditorHTML(row) {
+  const oldType = String(row?.document_type || "").toUpperCase();
+
+  let selectedType = "PI";
+
+  if (oldType === "CI") selectedType = "CI";
+  else if (oldType === "PL") selectedType = "PL";
+  else if (oldType === "QUO") selectedType = "QUO";
+  else if (oldType === "CT") selectedType = "CT";
+  else if (row?.document_title === "Commercial Invoice") selectedType = "CI";
+  else if (row?.document_title === "Packing List") selectedType = "PL";
+  else if (row?.document_title === "Quotation") selectedType = "QUO";
+  else if (row?.document_title === "Sales Contract") selectedType = "CT";
+
+  const seller = row?.seller_info || {};
+  const buyer = row?.buyer_info || {};
+  const shipping = row?.shipping_info || {};
+  const extra = row?.extra_data || {};
+  const items = getDocumentItems(row || {});
+
+  const input = (name, label, value = "", type = "text") => `
+    <label class="z-doc-field">
+      <span>${esc(label)}</span>
+      <input
+        type="${esc(type)}"
+        name="${esc(name)}"
+        value="${esc(value ?? "")}"
+        ${type === "number" ? 'step="any"' : ""}
+      >
+    </label>
+  `;
+
+  const textarea = (name, label, value = "") => `
+    <label class="z-doc-field">
+      <span>${esc(label)}</span>
+      <textarea name="${esc(name)}" rows="3">${esc(value ?? "")}</textarea>
+    </label>
+  `;
+
+  const itemRows = items.length ? items : [
+    {
+      name: "",
+      description: "",
+      specification: "",
+      quantity: 1,
+      unit: "PCS",
+      unit_price: 0
+    }
+  ];
+
+  return `
+    <style>
+      .z-doc-section {
+        margin:0 0 22px;
+        padding:17px;
+        border:1px solid #e3ebe4;
+        border-radius:13px;
+        background:#fff;
+      }
+
+      .z-doc-section h3 {
+        margin:0 0 14px;
+        color:#315d46;
+        font-size:14px;
+      }
+
+      .z-doc-grid {
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:12px;
+      }
+
+      .z-doc-field {
+        display:block;
+        min-width:0;
+        margin-bottom:11px;
+      }
+
+      .z-doc-field span {
+        display:block;
+        margin-bottom:5px;
+        color:#52685a;
+        font-size:11px;
+        font-weight:700;
+      }
+
+      .z-doc-field input,
+      .z-doc-field textarea,
+      .z-doc-field select {
+        width:100%;
+        min-width:0;
+        box-sizing:border-box;
+        padding:10px 11px;
+        border:1px solid #dce6dd;
+        border-radius:8px;
+        background:#fbfdfb;
+        color:#304638;
+        font:inherit;
+        font-size:12px;
+      }
+
+      .z-doc-items-wrap {
+        width:100%;
+        overflow-x:auto;
+      }
+
+      .z-doc-items {
+        width:100%;
+        min-width:760px;
+        border-collapse:collapse;
+      }
+
+      .z-doc-items th,
+      .z-doc-items td {
+        padding:7px;
+        border:1px solid #e5ebe5;
+        font-size:11px;
+        text-align:left;
+      }
+
+      .z-doc-items th {
+        background:#f2f7f2;
+        color:#52685a;
+      }
+
+      .z-doc-items input {
+        width:100%;
+        min-width:55px;
+        box-sizing:border-box;
+        padding:7px;
+        border:1px solid #e0e8e1;
+        border-radius:6px;
+        font-size:11px;
+      }
+
+      .z-doc-item-remove {
+        border:0;
+        background:#fff0ed;
+        color:#b75b50;
+        border-radius:6px;
+        padding:6px 9px;
+        cursor:pointer;
+      }
+
+      .z-doc-add-item {
+        margin-top:10px;
+        padding:8px 12px;
+        border:1px solid #d8e6da;
+        border-radius:8px;
+        background:#edf6ee;
+        color:#39734c;
+        font-weight:700;
+        cursor:pointer;
+      }
+
+      .z-doc-totals {
+        max-width:340px;
+        margin:16px 0 0 auto;
+      }
+
+      .z-doc-totals .z-doc-field {
+        display:grid;
+        grid-template-columns:1fr 140px;
+        align-items:center;
+        gap:10px;
+      }
+
+      .z-doc-totals .z-doc-field span {
+        margin:0;
+      }
+
+      .z-doc-total {
+        padding:12px;
+        border-radius:9px;
+        background:#edf6ee;
+        color:#315d46;
+        text-align:right;
+        font-size:17px;
+        font-weight:800;
+      }
+
+      @media(max-width:600px) {
+        .z-doc-grid {
+          grid-template-columns:1fr;
+          gap:0;
+        }
+
+        .z-doc-section {
+          padding:13px;
+        }
+      }
+    </style>
+
+    <div class="z-doc-section">
+      <h3>Document Setup</h3>
+
+      <div class="z-doc-grid">
+        <label class="z-doc-field">
+          <span>Document Type *</span>
+          <select name="doc_kind" id="doc-kind">
+            <option value="PI" ${selectedType === "PI" ? "selected" : ""}>PI — Proforma Invoice</option>
+            <option value="CI" ${selectedType === "CI" ? "selected" : ""}>CI — Commercial Invoice</option>
+            <option value="PL" ${selectedType === "PL" ? "selected" : ""}>PL — Packing List</option>
+            <option value="QUO" ${selectedType === "QUO" ? "selected" : ""}>QUO — Quotation</option>
+            <option value="CT" ${selectedType === "CT" ? "selected" : ""}>CT — Sales Contract</option>
+          </select>
+        </label>
+
+        ${input("document_title", "Document Display Name", row?.document_title || DOCUMENT_TYPES[selectedType].title)}
+
+        ${input("customer_name", "Buyer / Customer Name *", row?.customer_name || "")}
+        ${input("document_date", "Document Date *", row?.document_date || new Date().toISOString().slice(0, 10), "date")}
+        ${input("valid_until", "Valid Until", row?.valid_until || "", "date")}
+        ${input("due_date", "Due Date", row?.due_date || "", "date")}
+
+        <label class="z-doc-field">
+          <span>Currency</span>
+          <select name="currency">
+            ${["USD","EUR","GBP","AUD","CAD","CNY"].map(currency => `
+              <option value="${currency}" ${(row?.currency || "USD") === currency ? "selected" : ""}>${currency}</option>
+            `).join("")}
+          </select>
+        </label>
+
+        <label class="z-doc-field">
+          <span>Status</span>
+          <select name="status">
+            ${["Draft","Sent","Confirmed","Paid","Cancelled"].map(status => `
+              <option value="${status}" ${(row?.status || "Draft") === status ? "selected" : ""}>${status}</option>
+            `).join("")}
+          </select>
+        </label>
+      </div>
+
+      <div id="document-number-preview" style="color:#477d5b;font-size:12px;margin-top:8px">
+        ${row?.document_no
+          ? `Document No.: ${esc(row.document_no)}`
+          : "Document number will be generated automatically when saved."}
+      </div>
+    </div>
+
+    <div class="z-doc-section">
+      <h3>Seller Information</h3>
+      <div class="z-doc-grid">
+        ${input("seller_company", "Company", seller.company || "")}
+        ${input("seller_contact", "Contact Person", seller.contact || "")}
+        ${input("seller_email", "Email", seller.email || "", "email")}
+        ${input("seller_phone", "Phone", seller.phone || "")}
+      </div>
+      ${textarea("seller_address", "Address", seller.address || "")}
+    </div>
+
+    <div class="z-doc-section">
+      <h3>Buyer Information</h3>
+      <div class="z-doc-grid">
+        ${input("buyer_company", "Company", buyer.company || "")}
+        ${input("buyer_contact", "Contact Person", buyer.contact || buyer.name || "")}
+        ${input("buyer_email", "Email", buyer.email || "", "email")}
+        ${input("buyer_phone", "Phone", buyer.phone || "")}
+        ${input("buyer_country", "Country", buyer.country || "")}
+      </div>
+      ${textarea("buyer_address", "Address", buyer.address || "")}
+    </div>
+
+    <div class="z-doc-section">
+      <h3>Product Items</h3>
+
+      <div class="z-doc-items-wrap">
+        <table class="z-doc-items">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Description</th>
+              <th>Specification</th>
+              <th>Qty</th>
+              <th>Unit</th>
+              <th>Unit Price</th>
+              <th>Amount</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="z-doc-item-body">
+            ${itemRows.map(item => `
+              <tr>
+                <td><input data-item="name" value="${esc(item.name || item.product_name || "")}"></td>
+                <td><input data-item="description" value="${esc(item.description || "")}"></td>
+                <td><input data-item="specification" value="${esc(item.specification || "")}"></td>
+                <td><input data-item="quantity" type="number" min="0" step="any" value="${esc(item.quantity ?? 1)}"></td>
+                <td><input data-item="unit" value="${esc(item.unit || "PCS")}"></td>
+                <td><input data-item="unit_price" type="number" min="0" step="any" value="${esc(item.unit_price ?? 0)}"></td>
+                <td data-item-amount>0</td>
+                <td><button type="button" class="z-doc-item-remove">×</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <button type="button" class="z-doc-add-item" id="z-doc-add-item">
+        + Add Product
+      </button>
+
+      <div class="z-doc-totals">
+        ${input("discount", "Discount", row?.discount ?? 0, "number")}
+        ${input("shipping", "Shipping", row?.shipping ?? 0, "number")}
+        ${input("other_charges", "Other Charges", row?.other_charges ?? 0, "number")}
+        <div class="z-doc-total">
+          Total: <span id="z-doc-total-value">0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="z-doc-section">
+      <h3>Shipping & Terms</h3>
+      <div class="z-doc-grid">
+        ${input("incoterms", "Incoterms", row?.incoterms || "")}
+        ${input("port_of_loading", "Port of Loading", row?.port_of_loading || "")}
+        ${input("destination", "Destination", row?.destination || "")}
+        ${input("package_count", "Number of Packages", extra.package_count || "", "number")}
+        ${input("net_weight", "Net Weight", extra.net_weight || "")}
+        ${input("gross_weight", "Gross Weight", extra.gross_weight || "")}
+        ${input("payment_terms", "Payment Terms", row?.payment_terms || "")}
+      </div>
+      ${textarea("shipping_marks", "Shipping Marks", extra.shipping_marks || "")}
+      ${textarea("contract_terms", "Contract Terms / Additional Information", extra.contract_terms || "")}
+      ${textarea("remarks", "Remarks", row?.remarks || "")}
+    </div>
+  `;
+}
+
+function setupDocumentEditor(modal, row) {
+  const form = modal.querySelector("#record-form");
+  const body = modal.querySelector("#z-doc-item-body");
+  const typeSelect = modal.querySelector("#doc-kind");
+  const titleInput = modal.querySelector('[name="document_title"]');
+
+  if (!form || !body || !typeSelect || !titleInput) {
+    throw new Error("Document editor could not be initialized.");
+  }
+
+  let titleManuallyChanged = Boolean(row?.document_title);
+
+  titleInput.addEventListener("input", () => {
+    titleManuallyChanged = true;
+  });
+
+  typeSelect.addEventListener("change", () => {
+    const type = typeSelect.value;
+    if (!titleManuallyChanged) {
+      titleInput.value = DOCUMENT_TYPES[type].title;
+    }
+  });
+
+  function addItem(item = {}) {
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td><input data-item="name" value="${esc(item.name || "")}"></td>
+      <td><input data-item="description" value="${esc(item.description || "")}"></td>
+      <td><input data-item="specification" value="${esc(item.specification || "")}"></td>
+      <td><input data-item="quantity" type="number" min="0" step="any" value="${esc(item.quantity ?? 1)}"></td>
+      <td><input data-item="unit" value="${esc(item.unit || "PCS")}"></td>
+      <td><input data-item="unit_price" type="number" min="0" step="any" value="${esc(item.unit_price ?? 0)}"></td>
+      <td data-item-amount>0</td>
+      <td><button type="button" class="z-doc-item-remove">×</button></td>
+    `;
+
+    body.appendChild(tr);
+    calculate();
+  }
+
+  function calculate() {
+    let subtotal = 0;
+
+    body.querySelectorAll("tr").forEach(tr => {
+      const quantity = Number(tr.querySelector('[data-item="quantity"]').value || 0);
+      const price = Number(tr.querySelector('[data-item="unit_price"]').value || 0);
+      const amount = quantity * price;
+
+      tr.querySelector("[data-item-amount]").textContent = amount.toFixed(2);
+      subtotal += amount;
+    });
+
+    const discount = Number(form.querySelector('[name="discount"]').value || 0);
+    const shipping = Number(form.querySelector('[name="shipping"]').value || 0);
+    const other = Number(form.querySelector('[name="other_charges"]').value || 0);
+
+    const total = subtotal - discount + shipping + other;
+
+    modal.dataset.documentSubtotal = String(subtotal);
+    modal.dataset.documentTotal = String(total);
+
+    const totalElement = modal.querySelector("#z-doc-total-value");
+    if (totalElement) totalElement.textContent = total.toFixed(2);
+  }
+
+  body.addEventListener("input", calculate);
+
+  body.addEventListener("click", event => {
+    const remove = event.target.closest(".z-doc-item-remove");
+    if (!remove) return;
+
+    remove.closest("tr").remove();
+
+    if (!body.querySelector("tr")) addItem();
+
+    calculate();
+  });
+
+  modal.querySelector("#z-doc-add-item").addEventListener("click", () => {
+    addItem();
+  });
+
+  ["discount", "shipping", "other_charges"].forEach(name => {
+    form.querySelector(`[name="${name}"]`).addEventListener("input", calculate);
+  });
+
+  calculate();
+
+  return function buildDocumentData() {
+    const data = new FormData(form);
+    const selectedType = data.get("doc_kind");
+    const typeConfig = DOCUMENT_TYPES[selectedType];
+
+    const items = Array.from(body.querySelectorAll("tr")).map(tr => {
+      const get = name => tr.querySelector(`[data-item="${name}"]`).value.trim();
+
+      const quantity = Number(get("quantity") || 0);
+      const unitPrice = Number(get("unit_price") || 0);
+
+      return {
+        name: get("name"),
+        description: get("description"),
+        specification: get("specification"),
+        quantity,
+        unit: get("unit") || "PCS",
+        unit_price: unitPrice,
+        amount: quantity * unitPrice
+      };
+    }).filter(item =>
+      item.name ||
+      item.description ||
+      item.quantity ||
+      item.unit_price
+    );
+
+    const subtotal = Number(modal.dataset.documentSubtotal || 0);
+    const discount = Number(data.get("discount") || 0);
+    const shippingCost = Number(data.get("shipping") || 0);
+    const otherCharges = Number(data.get("other_charges") || 0);
+
+    const total = subtotal - discount + shippingCost + otherCharges;
+
+    const customerName = String(data.get("customer_name") || "").trim();
+
+    if (!customerName) {
+      throw new Error("Buyer / Customer Name is required.");
+    }
+
+    if (!data.get("document_date")) {
+      throw new Error("Document Date is required.");
+    }
+
+    return {
+      document_type: typeConfig.type,
+      document_title: String(data.get("document_title") || typeConfig.title).trim(),
+      customer_name: customerName,
+      document_date: data.get("document_date"),
+      valid_until: data.get("valid_until") || null,
+      due_date: data.get("due_date") || null,
+      currency: data.get("currency") || "USD",
+      status: data.get("status") || "Draft",
+      subtotal,
+      discount,
+      shipping: shippingCost,
+      other_charges: otherCharges,
+      total,
+      payment_terms: data.get("payment_terms") || null,
+      incoterms: data.get("incoterms") || null,
+      port_of_loading: data.get("port_of_loading") || null,
+      destination: data.get("destination") || null,
+
+      seller_info: {
+        company: data.get("seller_company") || "",
+        contact: data.get("seller_contact") || "",
+        email: data.get("seller_email") || "",
+        phone: data.get("seller_phone") || "",
+        address: data.get("seller_address") || ""
+      },
+
+      buyer_info: {
+        company: data.get("buyer_company") || "",
+        contact: data.get("buyer_contact") || "",
+        name: customerName,
+        email: data.get("buyer_email") || "",
+        phone: data.get("buyer_phone") || "",
+        country: data.get("buyer_country") || "",
+        address: data.get("buyer_address") || ""
+      },
+
+      shipping_info: {
+        incoterms: data.get("incoterms") || "",
+        port_of_loading: data.get("port_of_loading") || "",
+        destination: data.get("destination") || ""
+      },
+
+      items,
+
+      extra_data: {
+        package_count: data.get("package_count") || "",
+        net_weight: data.get("net_weight") || "",
+        gross_weight: data.get("gross_weight") || "",
+        shipping_marks: data.get("shipping_marks") || "",
+        contract_terms: data.get("contract_terms") || ""
+      },
+
+      remarks: data.get("remarks") || null
+    };
+  };
 }
 
 /* ========================================
@@ -2388,9 +3342,13 @@ async function openEditor(row, config) {
               : ""
           }
 
-          ${config.fields.map(field =>
-            createField(field, row?.[field[0]])
-          ).join("")}
+          ${
+  tableName === "documents"
+    ? documentEditorHTML(row)
+    : config.fields.map(field =>
+        createField(field, row?.[field[0]])
+      ).join("")
+}
 
           ${productImageSection}
 
@@ -2431,11 +3389,16 @@ async function openEditor(row, config) {
   }
 
   let imageManager = null;
-  let closed = false;
+let buildDocumentData = null;
+let closed = false;
 
-  if (tableName === "products") {
-    imageManager = setupProductImageManager(modal, row);
-  }
+if (tableName === "products") {
+  imageManager = setupProductImageManager(modal, row);
+}
+
+if (tableName === "documents") {
+  buildDocumentData = setupDocumentEditor(modal, row);
+}
 
   const closeButton = modal.querySelector("#close-editor");
   const cancelButton = modal.querySelector("#cancel-editor");
@@ -2566,9 +3529,14 @@ async function openEditor(row, config) {
 
     try {
       const formData = new FormData(recordForm);
-      const obj = {};
+const obj = {};
 
-      for (const field of config.fields) {
+if (tableName === "documents") {
+  Object.assign(obj, buildDocumentData());
+}
+
+if (tableName !== "documents") {
+  for (const field of config.fields) {
         const [key, label, type] = field;
 
         if (type === "checkbox") {
@@ -2694,7 +3662,7 @@ async function openEditor(row, config) {
         }
 
         obj[key] = value;
-      }
+      }}
 
       if (tableName === "products" && imageManager) {
         await imageManager.upload();
