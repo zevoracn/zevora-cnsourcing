@@ -403,14 +403,38 @@ function renderInfoBlock(title, value, icon) {
   `;
 }
 
-/* 12. PRODUCT DETAIL PAGE */
+/* 12. PRODUCT DETAIL LOADING HELPERS */
+
+function setProductLoading(root) {
+  root.classList.remove("is-loaded");
+  root.classList.add("is-loading");
+
+  root.setAttribute("aria-busy", "true");
+
+  root.innerHTML = `
+    <div class="detail-loading" role="status">
+      <span class="detail-loading-spinner"></span>
+      <span>Loading product details...</span>
+    </div>
+  `;
+}
+
+function finishProductLoading(root) {
+  root.classList.remove("is-loading");
+  root.classList.add("is-loaded");
+
+  root.setAttribute("aria-busy", "false");
+}
+
+/* 13. PRODUCT DETAIL PAGE */
 
 async function initProductDetail() {
   const root = $("#product-detail");
 
   if (!root) return;
 
-  root.classList.remove("is-loaded");
+  /* Always show loading before requesting product data */
+  setProductLoading(root);
 
   const productId = new URLSearchParams(
     window.location.search
@@ -435,7 +459,7 @@ async function initProductDetail() {
       </div>
     `;
 
-    root.classList.add("is-loaded");
+    finishProductLoading(root);
     return;
   }
 
@@ -481,7 +505,7 @@ async function initProductDetail() {
         </div>
       `;
 
-      root.classList.add("is-loaded");
+      finishProductLoading(root);
       return;
     }
 
@@ -546,7 +570,7 @@ async function initProductDetail() {
       breadcrumb.textContent = product.name;
     }
 
-    /* Render product detail */
+    /* Render complete product detail */
 
     root.innerHTML = `
       <div class="detail-layout">
@@ -632,9 +656,9 @@ async function initProductDetail() {
       </div>
     `;
 
-    /* Show completed product content */
+    /* Reveal content only after complete rendering */
 
-    root.classList.add("is-loaded");
+    finishProductLoading(root);
 
     /* Main image switching */
 
@@ -700,11 +724,11 @@ async function initProductDetail() {
       </div>
     `;
 
-    root.classList.add("is-loaded");
+    finishProductLoading(root);
   }
 }
 
-/* 13. INITIALIZE WEBSITE */
+/* 14. INITIALIZE WEBSITE */
 
 setYear();
 
