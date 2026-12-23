@@ -182,7 +182,7 @@ const tables = {
     ["extra_data", "Additional Information (JSON)", "json"],
     ["remarks", "Remarks", "textarea"]
   ]
-},
+};
 
 /* ========================================
    3. GLOBAL STATE
