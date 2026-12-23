@@ -22,6 +22,7 @@ const ALLOWED_IMAGE_TYPES = [
   "image/avif"
 ];
 
+
 /* ========================================
    2. DATABASE MODULE CONFIGURATION
 ======================================== */
@@ -29,7 +30,14 @@ const ALLOWED_IMAGE_TYPES = [
 const tables = {
   customers: {
     title: "Customers",
-    cols: ["customer_no", "name", "country", "email", "company_name", "whatsapp"],
+    cols: [
+      "customer_no",
+      "name",
+      "country",
+      "email",
+      "company_name",
+      "whatsapp"
+    ],
     fields: [
       ["name", "Name", "text", 1],
       ["country", "Country", "text", 1],
@@ -47,7 +55,13 @@ const tables = {
 
   products: {
     title: "Products",
-    cols: ["product_code", "name", "category", "is_published", "created_at"],
+    cols: [
+      "product_code",
+      "name",
+      "category",
+      "is_published",
+      "created_at"
+    ],
     labels: {
       product_code: "Product ID",
       name: "Product Name",
@@ -78,7 +92,14 @@ const tables = {
 
   suppliers: {
     title: "Suppliers",
-    cols: ["supplier_no", "name", "country", "contact_name", "email", "status"],
+    cols: [
+      "supplier_no",
+      "name",
+      "country",
+      "contact_name",
+      "email",
+      "status"
+    ],
     fields: [
       ["name", "Supplier / factory", "text", 1],
       ["country", "Country", "text"],
@@ -127,62 +148,79 @@ const tables = {
     ]
   },
 
-    documents: {
-  title: "Documents",
+  documents: {
+    title: "Documents",
 
-  cols: [
-    "document_no",
-    "document_title",
-    "customer_name",
-    "document_date",
-    "currency",
-    "total",
-    "status"
-  ],
+    cols: [
+      "document_no",
+      "document_title",
+      "customer_name",
+      "document_date",
+      "currency",
+      "total",
+      "status"
+    ],
 
-  labels: {
-    document_no: "Document No.",
-    document_title: "Document",
-    customer_name: "Customer",
-    document_date: "Date",
-    currency: "Currency",
-    total: "Total",
-    status: "Status"
-  },
+    labels: {
+      document_no: "Document No.",
+      document_title: "Document",
+      customer_name: "Customer",
+      document_date: "Date",
+      currency: "Currency",
+      total: "Total",
+      status: "Status"
+    },
 
-  fields: [
-    ["document_type", "Document Type", "select", 1,
-      ["QUO", "PI", "CI", "PL"]
-    ],
-    ["document_title", "Document Title", "text", 1],
-    ["customer_id", "Customer", "customer_select"],
-    ["customer_name", "Buyer / Customer Name", "text", 1],
-    ["document_date", "Document Date", "date", 1],
-    ["valid_until", "Valid Until", "date"],
-    ["due_date", "Due Date", "date"],
-    ["currency", "Currency", "select", 1,
-      ["USD", "EUR", "GBP", "AUD", "CAD", "CNY"]
-    ],
-    ["status", "Status", "select", 1,
-      ["Draft", "Sent", "Confirmed", "Paid", "Cancelled"]
-    ],
-    ["subtotal", "Subtotal", "number"],
-    ["discount", "Discount", "number"],
-    ["shipping", "Shipping", "number"],
-    ["other_charges", "Other Charges", "number"],
-    ["total", "Total", "number"],
-    ["payment_terms", "Payment Terms", "textarea"],
-    ["incoterms", "Incoterms", "text"],
-    ["port_of_loading", "Port of Loading", "text"],
-    ["destination", "Destination", "text"],
-    ["seller_info", "Seller Information (JSON)", "json"],
-    ["buyer_info", "Buyer Information (JSON)", "json"],
-    ["shipping_info", "Shipping Information (JSON)", "json"],
-    ["items", "Product Items (JSON)", "json"],
-    ["extra_data", "Additional Information (JSON)", "json"],
-    ["remarks", "Remarks", "textarea"]
-  ]
+    fields: [
+      ["document_type", "Document Type", "select", 1, [
+        "QUO",
+        "PI",
+        "CI",
+        "PL"
+      ]],
+      ["document_title", "Document Title", "text", 1],
+      ["customer_id", "Customer", "customer_select"],
+      ["customer_name", "Buyer / Customer Name", "text", 1],
+      ["document_date", "Document Date", "date", 1],
+      ["valid_until", "Valid Until", "date"],
+      ["due_date", "Due Date", "date"],
+      ["currency", "Currency", "select", 1, [
+        "USD",
+        "EUR",
+        "GBP",
+        "AUD",
+        "CAD",
+        "CNY"
+      ]],
+      ["status", "Status", "select", 1, [
+        "Draft",
+        "Sent",
+        "Confirmed",
+        "Paid",
+        "Cancelled"
+      ]],
+      ["subtotal", "Subtotal", "number"],
+      ["discount", "Discount", "number"],
+      ["shipping", "Shipping", "number"],
+      ["other_charges", "Other Charges", "number"],
+      ["total", "Total", "number"],
+      ["payment_terms", "Payment Terms", "textarea"],
+      ["incoterms", "Incoterms", "text"],
+      ["port_of_loading", "Port of Loading", "text"],
+      ["destination", "Destination", "text"],
+      ["seller_info", "Seller Information (JSON)", "json"],
+      ["buyer_info", "Buyer Information (JSON)", "json"],
+      ["shipping_info", "Shipping Information (JSON)", "json"],
+      ["items", "Product Items (JSON)", "json"],
+      ["extra_data", "Additional Information (JSON)", "json"],
+      ["remarks", "Remarks", "textarea"]
+    ]
+  }
 };
+
+/* ========================================
+   3. GLOBAL STATE
+======================================== */
 
 /* ========================================
    3. GLOBAL STATE
