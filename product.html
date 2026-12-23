@@ -1,429 +1,55 @@
-
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <title>Product | ZEVORA CHINA SOURCING</title>
-
-  <meta name="description" content="Explore outdoor products sourced from trusted manufacturers in China with ZEVORA.">
-
+  <meta name="description" content="Product details from ZEVORA China Sourcing.">
+  <title>Product Details | ZEVORA China Sourcing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site.css">
-
   <script type="module" src="assets/js/site.js"></script>
-
-  <style>
-    /* ========================================
-       ZEVORA PRODUCT DETAIL PAGE
-       Scoped styles - product page only
-    ======================================== */
-
-    #product-detail {
-      max-width: 1320px;
-      margin: 0 auto;
-      padding-top: 58px;
-      padding-bottom: 80px;
-      box-sizing: border-box;
-    }
-
-    /* Main layout */
-
-    #product-detail .detail-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
-      align-items: start;
-      gap: clamp(36px, 5vw, 72px);
-    }
-
-    /* Product image area */
-
-    #product-detail .detail-media {
-      min-width: 0;
-    }
-
-    #product-detail .detail-image {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      border-radius: 20px;
-      background: #f5f6f3;
-      border: 1px solid #edf0e9;
-      box-sizing: border-box;
-    }
-
-    #product-detail .detail-image img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      padding: 18px;
-      box-sizing: border-box;
-    }
-
-    #product-detail .image-placeholder {
-      color: #66816a;
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: 3px;
-    }
-
-    /* Product gallery */
-
-    #product-detail .detail-gallery {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 18px;
-    }
-
-    #product-detail .detail-gallery img {
-      display: block;
-      width: 82px;
-      height: 82px;
-      object-fit: contain;
-      padding: 5px;
-      border-radius: 12px;
-      border: 1px solid #e5eae1;
-      background: #f7f8f5;
-      box-sizing: border-box;
-      cursor: pointer;
-      transition: border-color .2s ease,
-                  transform .2s ease;
-    }
-
-    #product-detail .detail-gallery img:hover {
-      border-color: #6b9870;
-      transform: translateY(-2px);
-    }
-
-    /* Product information */
-
-    #product-detail .detail-copy {
-      min-width: 0;
-      padding-top: 4px;
-    }
-
-    /* Category label */
-
-    #product-detail .detail-copy .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      width: fit-content;
-      max-width: 100%;
-      margin-bottom: 22px;
-      padding: 9px 18px;
-      border-radius: 30px;
-      background: #eaf2e7;
-      color: #376344;
-      font-size: 14px;
-      font-weight: 650;
-      line-height: 1.4;
-      letter-spacing: .2px;
-      box-sizing: border-box;
-    }
-
-    /* Product title */
-
-    #product-detail .detail-copy h1 {
-      margin: 0 0 24px;
-      color: #244b38;
-      font-size: clamp(32px, 3.4vw, 48px);
-      line-height: 1.16;
-      font-weight: 750;
-      letter-spacing: -.8px;
-      overflow-wrap: anywhere;
-    }
-
-    /* Orange decorative line */
-
-    #product-detail .detail-copy h1::after {
-      content: "";
-      display: block;
-      width: 52px;
-      height: 4px;
-      margin-top: 23px;
-      border-radius: 5px;
-      background: #f49a35;
-    }
-
-    /* Product description */
-
-    #product-detail .detail-description {
-      margin-top: 0;
-      margin-bottom: 30px;
-      color: #59645c;
-      font-size: 16px;
-      line-height: 1.85;
-    }
-
-    #product-detail .detail-description p {
-      margin: 0 0 12px;
-    }
-
-    #product-detail .detail-description strong {
-      color: #315a40;
-      font-weight: 650;
-    }
-
-    /* Materials and specifications */
-
-    #product-detail .detail-sections {
-      display: grid;
-      gap: 15px;
-      margin-top: 24px;
-    }
-
-    #product-detail .detail-sections section {
-      padding: 19px 21px;
-      border: 1px solid #e8eee5;
-      border-radius: 14px;
-      background: #f7f9f5;
-      box-sizing: border-box;
-    }
-
-    #product-detail .detail-sections section h3 {
-      margin: 0 0 11px;
-      color: #315e40;
-      font-size: 16px;
-      line-height: 1.4;
-      font-weight: 700;
-    }
-
-    #product-detail .detail-sections section p {
-      margin: 0 0 8px;
-      color: #5e6b61;
-      font-size: 14px;
-      line-height: 1.75;
-    }
-
-    #product-detail .detail-sections section p:last-child {
-      margin-bottom: 0;
-    }
-
-    #product-detail .detail-sections section ul {
-      margin: 0;
-      padding-left: 19px;
-      color: #5e6b61;
-    }
-
-    #product-detail .detail-sections section li {
-      padding-left: 3px;
-      margin-bottom: 7px;
-      font-size: 14px;
-      line-height: 1.7;
-    }
-
-    #product-detail .detail-sections section li:last-child {
-      margin-bottom: 0;
-    }
-
-    /* Inquiry button */
-
-    #product-detail .detail-inquiry {
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      gap: 9px;
-      margin-top: 30px;
-      padding: 15px 27px;
-      border-radius: 35px;
-      background: #f49a35;
-      color: #fff;
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.4;
-      text-decoration: none;
-      transition: background .2s ease,
-                  transform .2s ease,
-                  box-shadow .2s ease;
-      box-shadow: 0 5px 14px rgba(244, 154, 53, .15);
-    }
-
-    #product-detail .detail-inquiry:hover {
-      background: #e78522;
-      transform: translateY(-2px);
-      box-shadow: 0 8px 18px rgba(244, 154, 53, .22);
-    }
-
-    /* Loading and error messages */
-
-    #product-detail > p {
-      padding: 50px 0;
-      color: #657268;
-      text-align: center;
-      font-size: 15px;
-    }
-
-    #product-detail .product-error {
-      padding: 65px 20px;
-      text-align: center;
-    }
-
-    #product-detail .product-error h2 {
-      margin-bottom: 22px;
-      color: #31523b;
-      font-size: 25px;
-    }
-
-    /* ========================================
-       TABLET
-    ======================================== */
-
-    @media (max-width: 900px) {
-      #product-detail {
-        padding-top: 42px;
-        padding-bottom: 60px;
-      }
-
-      #product-detail .detail-grid {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 30px;
-      }
-
-      #product-detail .detail-copy h1 {
-        font-size: 34px;
-      }
-
-      #product-detail .detail-image img {
-        padding: 12px;
-      }
-    }
-
-    /* ========================================
-       MOBILE
-    ======================================== */
-
-    @media (max-width: 680px) {
-      #product-detail {
-        padding-top: 25px;
-        padding-bottom: 45px;
-      }
-
-      #product-detail .detail-grid {
-        grid-template-columns: 1fr;
-        gap: 30px;
-      }
-
-      #product-detail .detail-image {
-        aspect-ratio: 1 / 1;
-        border-radius: 16px;
-      }
-
-      #product-detail .detail-image img {
-        padding: 12px;
-      }
-
-      #product-detail .detail-gallery {
-        gap: 9px;
-        margin-top: 12px;
-      }
-
-      #product-detail .detail-gallery img {
-        width: 68px;
-        height: 68px;
-      }
-
-      #product-detail .detail-copy {
-        padding-top: 0;
-      }
-
-      #product-detail .detail-copy .eyebrow {
-        margin-bottom: 17px;
-        padding: 8px 15px;
-        font-size: 13px;
-      }
-
-      #product-detail .detail-copy h1 {
-        margin-bottom: 20px;
-        font-size: 31px;
-        line-height: 1.2;
-      }
-
-      #product-detail .detail-copy h1::after {
-        margin-top: 19px;
-      }
-
-      #product-detail .detail-description {
-        margin-bottom: 23px;
-        font-size: 15px;
-        line-height: 1.8;
-      }
-
-      #product-detail .detail-sections {
-        gap: 12px;
-        margin-top: 20px;
-      }
-
-      #product-detail .detail-sections section {
-        padding: 17px;
-      }
-
-      #product-detail .detail-inquiry {
-        width: 100%;
-        margin-top: 24px;
-        padding: 15px 18px;
-        box-sizing: border-box;
-      }
-    }
-
-    /* Small mobile */
-
-    @media (max-width: 380px) {
-      #product-detail .detail-copy h1 {
-        font-size: 27px;
-      }
-
-      #product-detail .detail-gallery img {
-        width: 60px;
-        height: 60px;
-      }
-    }
-  </style>
 </head>
-
 <body>
-
-  <!-- HEADER -->
-  <header class="header wrap">
-
-    <a class="logo" href="index.html">
-      <span class="logo-mark">Z</span>
-
-      <span>
-        <b>ZEVORA</b>
-        <small>CHINA SOURCING</small>
-      </span>
-    </a>
-
-    <nav class="nav">
-      <a href="products.html">All products</a>
-
-      <a class="btn btn-orange" href="index.html#contact">
-        Send an inquiry ↗
+  <header class="site-header">
+    <div class="header-inner wrap">
+      <a class="brand" href="index.html" aria-label="ZEVORA home">
+        <span class="brand-mark">Z</span>
+        <span class="brand-word"><strong>ZEVORA</strong><small>CHINA SOURCING</small></span>
       </a>
-    </nav>
-
+      <button class="menu-btn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a class="active" href="products.html">Products</a>
+        <a href="index.html#services">Our Services</a>
+        <a href="about.html">About</a>
+        <a class="nav-cta" href="index.html#contact">Send an inquiry ↗</a>
+      </nav>
+    </div>
   </header>
 
-  <!-- PRODUCT DETAIL -->
-  <main class="wrap page-main" id="product-detail">
-
-    <p>Loading product details...</p>
-
+  <main class="detail-page wrap">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="index.html">Home</a><span>›</span><a href="products.html">Products</a><span>›</span><span id="breadcrumb-product">Product details</span>
+    </nav>
+    <div id="product-detail" class="product-detail-root" aria-live="polite">
+      <div class="detail-loading">Loading product details...</div>
+    </div>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="footer">
-
-    <div class="wrap footer-bottom">
-      © <span id="year"></span> ZEVORA CHINA SOURCING
+  <footer class="site-footer">
+    <div class="footer-inner wrap">
+      <a class="brand brand-light" href="index.html">
+        <span class="brand-mark">Z</span>
+        <span class="brand-word"><strong>ZEVORA</strong><small>CHINA SOURCING</small></span>
+      </a>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <a href="index.html">Home</a><a href="products.html">Products</a>
+        <a href="index.html#services">Our Services</a><a href="about.html">About</a><a href="index.html#contact">Contact</a>
+      </nav>
+      <small>© <span id="year"></span> ZEVORA CHINA SOURCING</small>
     </div>
-
   </footer>
-
 </body>
 </html>

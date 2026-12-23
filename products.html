@@ -1,122 +1,84 @@
-
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <title>Products | ZEVORA CHINA SOURCING</title>
-
+  <meta name="description" content="Explore outdoor products sourced through ZEVORA's China supplier network.">
+  <title>Outdoor Products | ZEVORA China Sourcing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/site.css">
   <script type="module" src="assets/js/site.js"></script>
 </head>
-
 <body>
-
-  <!-- HEADER -->
-  <header class="header wrap">
-    <a class="logo" href="index.html">
-      <span class="logo-mark">Z</span>
-      <span>
-        <b>ZEVORA</b>
-        <small>CHINA SOURCING</small>
-      </span>
-    </a>
-
-    <nav class="nav">
-      <a href="index.html#services">Services</a>
-      <a class="active" href="products.html">Products</a>
-      <a href="index.html#about">About</a>
-      <a class="btn btn-orange" href="index.html#contact">
-        Send an inquiry ↗
+  <header class="site-header">
+    <div class="header-inner wrap">
+      <a class="brand" href="index.html" aria-label="ZEVORA home">
+        <span class="brand-mark">Z</span>
+        <span class="brand-word"><strong>ZEVORA</strong><small>CHINA SOURCING</small></span>
       </a>
-    </nav>
+      <button class="menu-btn" type="button" aria-label="Open navigation" aria-expanded="false">☰</button>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="index.html">Home</a>
+        <a class="active" href="products.html">Products</a>
+        <a href="index.html#services">Our Services</a>
+        <a href="about.html">About</a>
+        <a class="nav-cta" href="index.html#contact">Send an inquiry ↗</a>
+      </nav>
+    </div>
   </header>
 
-
-  <!-- PRODUCT HERO -->
-  <section class="product-hero">
-    <div class="wrap product-hero-content">
-      <span class="eyebrow">PRODUCT DIRECTORY</span>
-
-      <h1>Our Products</h1>
-
-      <p>
-        Explore our range of outdoor and lifestyle products.
-      </p>
-    </div>
-  </section>
-
-
-  <!-- PRODUCT CATALOGUE -->
-  <main class="wrap page-main">
-
-    <!-- SEARCH & FILTER -->
-    <div class="product-toolbar">
-
-      <div class="product-search-box">
-        <span class="search-icon">⌕</span>
-
-        <input
-          id="product-search"
-          type="search"
-          placeholder="Search products..."
-          aria-label="Search products"
-        >
+  <main>
+    <section class="catalog-hero">
+      <div class="catalog-hero-photo" role="img" aria-label="Outdoor camping beside a mountain lake"></div>
+      <div class="catalog-hero-content wrap">
+        <span class="eyebrow">OUR PRODUCTS</span>
+        <h1>Outdoor Products</h1>
+        <p>Explore our range of outdoor products for camping, hiking, travel, and everyday outdoor living.</p>
       </div>
-
-      <div class="product-category-box">
-        <select id="category-filter" aria-label="Filter by category">
-          <option value="">All categories</option>
-        </select>
-      </div>
-
-    </div>
-
-
-    <!-- PRODUCT GRID -->
-    <div
-      id="product-grid"
-      class="product-grid"
-    >
-      <p>Loading products...</p>
-    </div>
-
-
-    <!-- INQUIRY CTA -->
-    <section class="product-cta">
-
-      <div class="product-cta-icon">
-        Z
-      </div>
-
-      <div class="product-cta-content">
-        <h2>Looking for something specific?</h2>
-
-        <p>
-          Tell us what you need and our team will help you
-          find the right sourcing solution.
-        </p>
-      </div>
-
-      <a
-        class="btn btn-orange"
-        href="index.html#contact"
-      >
-        Send an inquiry ↗
-      </a>
-
     </section>
 
+    <section class="catalog-section wrap">
+      <div class="catalog-toolbar">
+        <label class="search-field">
+          <span aria-hidden="true">⌕</span>
+          <input id="product-search" type="search" placeholder="Search products..." autocomplete="off">
+        </label>
+        <label class="category-field">
+          <span class="sr-only">Filter by category</span>
+          <select id="category-filter">
+            <option value="">All Categories</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="catalog-status" id="catalog-status" role="status" aria-live="polite">Loading products...</div>
+      <div class="product-grid" id="product-grid" aria-live="polite"></div>
+
+      <aside class="catalog-cta">
+        <div class="cta-symbol" aria-hidden="true">⌁</div>
+        <div>
+          <h2>Looking for a specific outdoor product?</h2>
+          <p>Tell us what you need. Our team will help you find the right products.</p>
+        </div>
+        <a class="button button-orange" href="index.html#contact">Contact Us ↗</a>
+      </aside>
+    </section>
   </main>
 
-
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div class="wrap footer-bottom">
-      © <span id="year"></span> ZEVORA CHINA SOURCING
+  <footer class="site-footer">
+    <div class="footer-inner wrap">
+      <a class="brand brand-light" href="index.html">
+        <span class="brand-mark">Z</span>
+        <span class="brand-word"><strong>ZEVORA</strong><small>CHINA SOURCING</small></span>
+      </a>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <a href="index.html">Home</a><a href="products.html">Products</a>
+        <a href="index.html#services">Our Services</a><a href="about.html">About</a><a href="index.html#contact">Contact</a>
+      </nav>
+      <small>© <span id="year"></span> ZEVORA CHINA SOURCING</small>
     </div>
   </footer>
-
 </body>
 </html>

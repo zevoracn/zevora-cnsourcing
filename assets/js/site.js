@@ -1,697 +1,288 @@
-
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
-/* ========================================
-   1. SUPABASE CONFIGURATION
-======================================== */
+/* =========================================================
+   ZEVORA FRONT-END
+   Public product catalogue + product detail + inquiry form
+========================================================= */
 
-export const SUPABASE_URL =
-  "https://hgsaxmzwpqgashdjxjjy.supabase.co";
+const SUPABASE_URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_XXp5EIXArnFAiQESZ42xxg__1XnfHc0";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-export const SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_XXp5EIXArnFAiQESZ42xxg__1XnfHc0";
+const $ = (selector, root = document) => root.querySelector(selector);
 
-export const supabase = createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
-
-const $ = (selector) => document.querySelector(selector);
-
-function escapeHtml(value = "") {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
+function escapeHTML(value = "") {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
 }
 
-/* ========================================
-   2. COMMON PAGE SETTINGS
-======================================== */
-
-// Footer year
-const year = $("#year");
-if (year) {
-  year.textContent = new Date().getFullYear();
+function safeText(value) {
+  return String(value ?? "").trim();
 }
 
-// Mobile navigation
-const menu = $(".menu-btn");
-const nav = $(".nav");
+function setYear() {
+  const year = $("#year");
+  if (year) year.textContent = new Date().getFullYear();
+}
 
-menu?.addEventListener("click", () => {
-  nav?.classList.toggle("open");
-});
-
-
-/* ========================================
-   3. SUCCESS MODAL
-======================================== */
-
-function createSuccessModal() {
-  if ($("#success-modal")) return;
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-    .success-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      background: rgba(20, 35, 25, .55);
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      box-sizing: border-box;
-    }
-
-    .success-modal.show {
-      display: flex;
-    }
-
-    .success-modal-content {
-      width: min(420px, 100%);
-      box-sizing: border-box;
-      background: #fff;
-      border-radius: 20px;
-      padding: 38px 30px;
-      text-align: center;
-      box-shadow: 0 20px 60px rgba(0,0,0,.18);
-      animation: successModalIn .25s ease;
-    }
-
-    .success-modal-icon {
-      width: 58px;
-      height: 58px;
-      margin: 0 auto 18px;
-      border-radius: 50%;
-      background: #e5f2e5;
-      color: #477c50;
-      font-size: 32px;
-      line-height: 58px;
-      font-weight: 700;
-    }
-
-    .success-modal-content h2 {
-      margin: 0 0 12px;
-      color: #263b2d;
-      font-size: 25px;
-    }
-
-    .success-modal-content p {
-      color: #68756b;
-      line-height: 1.7;
-      margin: 0 0 24px;
-      font-size: 15px;
-    }
-
-    .success-modal-content button {
-      border: 0;
-      border-radius: 30px;
-      padding: 12px 38px;
-      background: #527c59;
-      color: #fff;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .success-modal-content button:hover {
-      background: #3f6747;
-    }
-
-    @keyframes successModalIn {
-      from {
-        opacity: 0;
-        transform: translateY(12px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    @media (max-width: 480px) {
-      .success-modal-content {
-        padding: 32px 24px;
-      }
-
-      .success-modal-content h2 {
-        font-size: 23px;
-      }
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  const modal = document.createElement("div");
-  modal.id = "success-modal";
-  modal.className = "success-modal";
-
-  modal.innerHTML = `
-    <div class="success-modal-content"
-         role="dialog"
-         aria-modal="true"
-         aria-labelledby="success-modal-title">
-
-      <div class="success-modal-icon">✓</div>
-
-      <h2 id="success-modal-title"></h2>
-
-      <p id="success-modal-message"></p>
-
-      <button type="button" id="success-modal-close">
-        OK
-      </button>
-
-    </div>
-  `;
-
-  document.body.appendChild(modal);
-
-  const closeModal = () => {
-    modal.classList.remove("show");
-    document.body.style.overflow = "";
-  };
-
-  modal.querySelector("#success-modal-close")
-    ?.addEventListener("click", closeModal);
-
-  modal.addEventListener("click", (event) => {
-    if (event.target === modal) closeModal();
+function initNavigation() {
+  const button = $(".menu-btn");
+  const nav = $(".nav");
+  if (!button || !nav) return;
+  button.addEventListener("click", () => {
+    const isOpen = nav.classList.toggle("open");
+    button.setAttribute("aria-expanded", String(isOpen));
+    button.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
   });
-
-  document.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Escape" &&
-      modal.classList.contains("show")
-    ) {
-      closeModal();
-    }
+  nav.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", () => {
+      nav.classList.remove("open");
+      button.setAttribute("aria-expanded", "false");
+    });
   });
 }
 
-function showSuccessModal(isExisting = false) {
-  createSuccessModal();
-
-  const modal = $("#success-modal");
-
-  if (!modal) return;
-
-  const title = modal.querySelector("#success-modal-title");
-  const message = modal.querySelector("#success-modal-message");
-
-  if (isExisting) {
-    title.textContent = "Email Already Registered";
-    message.textContent =
-      "This email is already registered. Your information has been updated successfully. Thank you for staying in touch with ZEVORA.";
-  } else {
-    title.textContent = "Registration Successful!";
-    message.textContent =
-      "This email address has already been used to submit information to ZEVORA. Thank you for your interest. Our team will be in touch if further information is needed.";
-  }
-
-  modal.classList.add("show");
-  document.body.style.overflow = "hidden";
-
-  modal.querySelector("#success-modal-close")?.focus();
-}
-
-/* ========================================
-   4. INQUIRY FORM
-======================================== */
-
-const form = $("#inquiry-form");
-
-// Restore preselected product
-const preselectedProduct = sessionStorage.getItem(
-  "zevora-inquiry-product"
-);
-
-if (preselectedProduct && form?.elements.products) {
-  form.elements.products.value = preselectedProduct;
-  sessionStorage.removeItem("zevora-inquiry-product");
-}
-
-form?.addEventListener("submit", async (event) => {
-  event.preventDefault();
+function initInquiryForm() {
+  const form = $("#inquiry-form");
+  if (!form) return;
 
   const message = $("#form-message");
-  const button = form.querySelector('button[type="submit"]');
+  const button = form.querySelector('button[type="submit"], button:not([type])');
 
-  if (!form.reportValidity()) return;
+  const selectedProduct = sessionStorage.getItem("zevora-inquiry-product");
+  if (selectedProduct && form.elements.products) {
+    form.elements.products.value = selectedProduct;
+    sessionStorage.removeItem("zevora-inquiry-product");
+  }
 
-  // Prevent repeated clicks while submitting
-  if (button?.disabled) return;
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
 
-  const payload = Object.fromEntries(
-    new FormData(form).entries()
-  );
-
-  Object.keys(payload).forEach((key) => {
-    payload[key] = String(payload[key] || "").trim();
-  });
-
-  if (
-    !payload.name ||
-    !payload.country ||
-    !payload.email ||
-    !payload.products
-  ) {
-    if (message) {
-      message.textContent = "Please complete all required fields.";
+    if (!message) return;
+    if (!SUPABASE_PUBLISHABLE_KEY || SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")) {
+      message.textContent = "Website setup is incomplete. Please configure the Supabase publishable key.";
       message.classList.add("error");
-    }
-    return;
-  }
-
-  const originalButtonText = button?.textContent;
-
-  if (button) {
-    button.disabled = true;
-    button.textContent = "Submitting...";
-  }
-
-  if (message) {
-    message.textContent = "Submitting your information...";
-    message.classList.remove("error");
-  }
-
-  try {
-    const { data, error } = await supabase.functions.invoke(
-      "submit-inquiry",
-      { body: payload }
-    );
-
-    if (error) {
-      throw error;
+      return;
     }
 
-    if (data?.error || !data?.success) {
-      throw new Error(
-        data?.error || "Submission failed."
-      );
-    }
-
-    console.log("Form submitted successfully:", data);
-
-    // Reset form only after successful submission
-    form.reset();
-
-    if (message) {
-      message.textContent = "";
-      message.classList.remove("error");
-    }
-
-    // Show different messages for new and existing customers
-    showSuccessModal(data.customer_exists === true);
-
-  } catch (error) {
-    console.error("Form submission error:", error);
-
-    if (message) {
-      message.textContent =
-        error.message ||
-        "We couldn't submit your information. Please try again.";
-
-      message.classList.add("error");
-    }
-
-  } finally {
+    const payload = Object.fromEntries(new FormData(form).entries());
     if (button) {
-      button.disabled = false;
-      button.textContent =
-        originalButtonText || "Submit inquiry ↗";
+      button.disabled = true;
+      button.dataset.originalText ||= button.textContent;
+      button.textContent = "Submitting...";
     }
-  }
-});
+    message.classList.remove("error");
+    message.textContent = "";
 
-
-/* ========================================
-   5. PRODUCT IMAGE HELPER
-======================================== */
-
-function getProductImages(images) {
-  if (!images) return [];
-
-  if (Array.isArray(images)) {
-    return images.filter(Boolean);
-  }
-
-  if (typeof images === "string") {
     try {
-      const parsed = JSON.parse(images);
-
-      if (Array.isArray(parsed)) {
-        return parsed.filter(Boolean);
+      const { error } = await supabase.functions.invoke("submit-inquiry", { body: payload });
+      if (error) throw error;
+      form.reset();
+      message.textContent = "Thank you! Your inquiry has been received. Our team will contact you soon.";
+    } catch (error) {
+      console.error("ZEVORA inquiry submission failed:", error);
+      message.textContent = "We couldn't submit your inquiry. Please try again later.";
+      message.classList.add("error");
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = button.dataset.originalText || "Submit inquiry ↗";
       }
-
-      return parsed ? [parsed] : [];
-    } catch {
-      return images.trim() ? [images.trim()] : [];
     }
-  }
-
-  return [];
+  });
 }
 
-/* ========================================
-   6. PRODUCT LIST PAGE
-======================================== */
-
-const productGrid = $("#product-grid");
-
-if (productGrid) {
-  loadProducts();
-}
-
-async function loadProducts() {
-  const searchInput = $("#product-search");
-  const categoryFilter = $("#category-filter");
-
-  productGrid.innerHTML = "<p>Loading products...</p>";
-
+async function fetchPublishedProducts() {
   const { data, error } = await supabase
     .from("products")
-    .select("id,name,category,description,images")
+    .select("id,name,category,description,images,created_at")
     .eq("is_published", true)
     .order("created_at", { ascending: false });
 
-  if (error) {
-    console.error("Product loading error:", error);
-    productGrid.innerHTML =
-      "<p>Unable to load products. Please try again later.</p>";
-    return;
-  }
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
 
-  const products = data || [];
+function getProductImage(product) {
+  const images = Array.isArray(product.images) ? product.images : [];
+  return images.find(image => typeof image === "string" && image.trim()) || "";
+}
 
-  // Build category options
-  if (categoryFilter) {
-    const categories = [
-      ...new Set(
-        products
-          .map((product) => product.category)
-          .filter(Boolean)
-      )
-    ].sort();
+function renderProductCard(product) {
+  const image = getProductImage(product);
+  const imageMarkup = image
+    ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.closest('.product-image').classList.add('image-failed');this.remove()">`
+    : `<span class="image-fallback">ZEVORA</span>`;
 
-    const currentCategory =
-      new URLSearchParams(window.location.search).get("category") || "";
+  return `
+    <article class="product-card">
+      <a class="product-card-link" href="product.html?id=${encodeURIComponent(product.id)}" aria-label="View ${escapeHTML(product.name)}">
+        <div class="product-image">${imageMarkup}</div>
+        <div class="product-card-copy">
+          <span class="product-card-category">${escapeHTML(product.category || "Outdoor Product")}</span>
+          <h2>${escapeHTML(product.name)}</h2>
+          <span class="product-card-link-label">View product <span aria-hidden="true">↗</span></span>
+        </div>
+      </a>
+    </article>`;
+}
 
-    categoryFilter.innerHTML = `
-      <option value="">All Categories</option>
-      ${categories.map((category) => `
-        <option value="${escapeHtml(category)}">
-          ${escapeHtml(category)}
-        </option>
-      `).join("")}
-    `;
+async function initProductCatalogue() {
+  const grid = $("#product-grid");
+  if (!grid) return;
 
-    if (categories.includes(currentCategory)) {
-      categoryFilter.value = currentCategory;
-    }
-  }
+  const status = $("#catalog-status");
+  const search = $("#product-search");
+  const category = $("#category-filter");
+  let products = [];
 
-  function renderProducts() {
-    const keyword = (searchInput?.value || "")
-      .trim()
-      .toLowerCase();
+  const showStatus = (text, isError = false) => {
+    if (!status) return;
+    status.textContent = text;
+    status.hidden = !text;
+    status.classList.toggle("is-error", isError);
+  };
 
-    const selectedCategory = categoryFilter?.value || "";
+  const render = () => {
+    const query = safeText(search?.value).toLocaleLowerCase();
+    const selectedCategory = category?.value || "";
 
-    const filtered = products.filter((product) => {
-      const searchable = [
-        product.name,
-        product.category,
-        product.description
-      ].join(" ").toLowerCase();
-
-      const matchesKeyword = searchable.includes(keyword);
-
-      const matchesCategory =
-        !selectedCategory ||
-        product.category === selectedCategory;
-
-      return matchesKeyword && matchesCategory;
+    const filtered = products.filter(product => {
+      const matchesCategory = !selectedCategory || product.category === selectedCategory;
+      const haystack = `${product.name || ""} ${product.category || ""} ${product.description || ""}`.toLocaleLowerCase();
+      return matchesCategory && haystack.includes(query);
     });
 
-    if (!filtered.length) {
-      productGrid.innerHTML =
-        "<p>No products found. Please try another search.</p>";
-      return;
+    grid.innerHTML = filtered.length
+      ? filtered.map(renderProductCard).join("")
+      : `<div class="catalog-empty"><strong>No matching products found.</strong><span>Try another keyword or choose a different category.</span></div>`;
+
+    showStatus(products.length ? `${filtered.length} product${filtered.length === 1 ? "" : "s"} available` : "No published products are currently available.");
+  };
+
+  try {
+    showStatus("Loading products...");
+    products = await fetchPublishedProducts();
+
+    if (category) {
+      const categories = [...new Set(products.map(item => safeText(item.category)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      category.innerHTML = `<option value="">All Categories</option>` +
+        categories.map(item => `<option value="${escapeHTML(item)}">${escapeHTML(item)}</option>`).join("");
     }
 
-    productGrid.innerHTML = filtered.map((product) => {
-      const images = getProductImages(product.images);
-      const image = images[0];
-
-      return `
-        <a class="product-card"
-           href="product.html?id=${encodeURIComponent(product.id)}">
-
-          ${image ? `
-            <img
-              src="${escapeHtml(image)}"
-              alt="${escapeHtml(product.name)}"
-              loading="lazy"
-            >
-          ` : ""}
-
-          <div class="product-card-info">
-            <span>${escapeHtml(product.category || "Outdoor Products")}</span>
-            <h3>${escapeHtml(product.name)}</h3>
-          </div>
-
-        </a>
-      `;
-    }).join("");
+    render();
+  } catch (error) {
+    console.error("ZEVORA catalogue loading failed:", error);
+    grid.innerHTML = `<div class="catalog-empty catalog-error"><strong>Products could not be loaded.</strong><span>Please refresh the page. If the issue continues, check the products table's public SELECT policy and Data API access.</span></div>`;
+    showStatus("Catalogue connection error", true);
   }
 
-  searchInput?.addEventListener("input", renderProducts);
-  categoryFilter?.addEventListener("change", renderProducts);
-
-  renderProducts();
+  search?.addEventListener("input", render);
+  category?.addEventListener("change", render);
 }
 
-/* ========================================
-   7. PRODUCT TEXT FORMATTER
-======================================== */
+function formatMultiline(value) {
+  const lines = safeText(value).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (!lines.length) return `<p class="detail-muted">Information available upon inquiry.</p>`;
 
-function formatProductText(value) {
-  if (!value) return "";
-
-  const lines = String(value).split(/\r?\n/);
-  let html = "";
-  let listOpen = false;
-
-  function closeList() {
-    if (listOpen) {
-      html += "</ul>";
-      listOpen = false;
-    }
-  }
-
-  lines.forEach((rawLine) => {
-    const line = rawLine.trim();
-
-    if (!line) {
-      closeList();
-      return;
-    }
-
-    const headingMatch = line.match(/^\*\*(.*?)\*\*$/);
-
-    if (headingMatch) {
-      closeList();
-      html += `<h3>${escapeHtml(headingMatch[1])}</h3>`;
-      return;
-    }
-
-    if (/^[-•]\s+/.test(line)) {
-      if (!listOpen) {
-        html += "<ul>";
-        listOpen = true;
-      }
-
-      const item = line.replace(/^[-•]\s+/, "");
-
-      html += `<li>${formatInlineText(item)}</li>`;
-      return;
-    }
-
-    closeList();
-    html += `<p>${formatInlineText(line)}</p>`;
-  });
-
-  closeList();
-
-  return html;
+  const items = lines.map(line => line.replace(/^[-•]\s*/, ""));
+  return `<ul>${items.map(item => `<li>${escapeHTML(item)}</li>`).join("")}</ul>`;
 }
 
-function formatInlineText(value) {
-  const escaped = escapeHtml(value);
-
-  return escaped.replace(
-    /\*\*(.*?)\*\*/g,
-    "<strong>$1</strong>"
-  );
+function renderInfoBlock(title, value, icon) {
+  if (!safeText(value)) return "";
+  return `
+    <section class="detail-info-row">
+      <span class="detail-info-icon" aria-hidden="true">${icon}</span>
+      <div><h2>${title}</h2>${formatMultiline(value)}</div>
+    </section>`;
 }
 
-/* ========================================
-   8. PRODUCT DETAIL PAGE
-======================================== */
+async function initProductDetail() {
+  const root = $("#product-detail");
+  if (!root) return;
 
-const detailContainer = $("#product-detail");
-
-if (detailContainer) {
-  loadProductDetail();
-}
-
-async function loadProductDetail() {
-  const params = new URLSearchParams(window.location.search);
-  const productId = params.get("id");
-
+  const productId = new URLSearchParams(window.location.search).get("id");
   if (!productId) {
-    showProductError("Product not found.");
+    root.innerHTML = `<div class="catalog-empty catalog-error"><strong>Product not found.</strong><span>The product link is missing its ID.</span><a class="text-link" href="products.html">Browse all products ↗</a></div>`;
     return;
   }
 
-  detailContainer.innerHTML = "<p>Loading product details...</p>";
+  try {
+    const { data: product, error } = await supabase
+      .from("products")
+      .select("id,name,category,description,specifications,materials,available_options,images,is_published")
+      .eq("id", productId)
+      .eq("is_published", true)
+      .maybeSingle();
 
-  const { data: product, error } = await supabase
-    .from("products")
-    .select(`
-      id,
-      name,
-      category,
-      description,
-      specifications,
-      materials,
-      available_options,
-      images
-    `)
-    .eq("id", productId)
-    .eq("is_published", true)
-    .single();
+    if (error) throw error;
+    if (!product) {
+      root.innerHTML = `<div class="catalog-empty catalog-error"><strong>This product is unavailable.</strong><span>It may have been unpublished or the link may be incorrect.</span><a class="text-link" href="products.html">Browse all products ↗</a></div>`;
+      return;
+    }
 
-  if (error || !product) {
-    console.error("Product detail error:", error);
-    showProductError("This product is currently unavailable.");
-    return;
+    const images = Array.isArray(product.images) ? product.images.filter(item => typeof item === "string" && item.trim()) : [];
+    const mainImage = images[0] || "";
+    const imageMarkup = mainImage
+      ? `<img id="detail-main-image" src="${escapeHTML(mainImage)}" alt="${escapeHTML(product.name)}">`
+      : `<div class="detail-image-fallback">Product image coming soon</div>`;
+
+    const thumbnails = images.length > 1
+      ? `<div class="detail-thumbnails" aria-label="Product images">${images.map((src, index) => `
+          <button class="detail-thumbnail ${index === 0 ? "active" : ""}" type="button" data-image-index="${index}" aria-label="Show product image ${index + 1}">
+            <img src="${escapeHTML(src)}" alt="" loading="lazy">
+          </button>`).join("")}</div>`
+      : "";
+
+    document.title = `${product.name} | ZEVORA China Sourcing`;
+    const breadcrumb = $("#breadcrumb-product");
+    if (breadcrumb) breadcrumb.textContent = product.name;
+
+    root.innerHTML = `
+      <div class="detail-layout">
+        <div class="detail-gallery-column">
+          <div class="detail-main-image">${imageMarkup}</div>
+          ${thumbnails}
+        </div>
+        <div class="detail-copy">
+          <span class="detail-category">${escapeHTML(product.category || "OUTDOOR PRODUCT")}</span>
+          <h1>${escapeHTML(product.name)}</h1>
+          ${safeText(product.description) ? `<p class="detail-description">${escapeHTML(product.description)}</p>` : ""}
+          <div class="detail-accent"></div>
+          <div class="detail-information">
+            ${renderInfoBlock("Materials", product.materials, "✳")}
+            ${renderInfoBlock("Specifications", product.specifications, "▤")}
+            ${renderInfoBlock("Available Options", product.available_options, "◇")}
+          </div>
+          <a class="button button-orange detail-inquiry" href="index.html#contact" data-inquiry-product="${escapeHTML(product.name)}">Inquire About This Product ↗</a>
+          <p class="detail-note">Product details are provided for reference. Contact us for sourcing support and a quotation.</p>
+        </div>
+      </div>`;
+
+    const main = $("#detail-main-image", root);
+    root.querySelectorAll(".detail-thumbnail").forEach(button => {
+      button.addEventListener("click", () => {
+        const index = Number(button.dataset.imageIndex);
+        if (!main || !images[index]) return;
+        main.src = images[index];
+        root.querySelectorAll(".detail-thumbnail").forEach(item => item.classList.toggle("active", item === button));
+      });
+    });
+
+    root.querySelector("[data-inquiry-product]")?.addEventListener("click", () => {
+      sessionStorage.setItem("zevora-inquiry-product", product.name);
+    });
+  } catch (error) {
+    console.error("ZEVORA product detail loading failed:", error);
+    root.innerHTML = `<div class="catalog-empty catalog-error"><strong>Product details could not be loaded.</strong><span>Please refresh the page. If the issue continues, check the product ID, public SELECT policy, and Data API access.</span><a class="text-link" href="products.html">Browse all products ↗</a></div>`;
   }
-
-  const images = getProductImages(product.images);
-
-  const mainImage = images[0] || "";
-
-  const imageHtml = mainImage
-    ? `
-      <div class="detail-image">
-        <img
-          src="${escapeHtml(mainImage)}"
-          alt="${escapeHtml(product.name)}"
-        >
-      </div>
-    `
-    : `
-      <div class="detail-image">
-        <div class="image-placeholder">ZEVORA</div>
-      </div>
-    `;
-
-  const galleryHtml = images.length > 1
-    ? `
-      <div class="detail-gallery">
-        ${images.map((image) => `
-          <img
-            src="${escapeHtml(image)}"
-            alt="${escapeHtml(product.name)}"
-            loading="lazy"
-          >
-        `).join("")}
-      </div>
-    `
-    : "";
-
-  detailContainer.innerHTML = `
-    <div class="detail-grid">
-
-      <div class="detail-media">
-        ${imageHtml}
-        ${galleryHtml}
-      </div>
-
-      <div class="detail-copy">
-
-        <span class="eyebrow">
-          ${escapeHtml(product.category || "OUTDOOR PRODUCTS")}
-        </span>
-
-        <h1>${escapeHtml(product.name)}</h1>
-
-        <div class="detail-description">
-          ${formatProductText(product.description)}
-        </div>
-
-        <div class="detail-sections">
-
-          ${product.materials ? `
-            <section>
-              <h3>Materials</h3>
-              ${formatProductText(product.materials)}
-            </section>
-          ` : ""}
-
-          ${product.specifications ? `
-            <section>
-              <h3>Specifications</h3>
-              ${formatProductText(product.specifications)}
-            </section>
-          ` : ""}
-
-          ${product.available_options ? `
-            <section>
-              <h3>Available Options</h3>
-              ${formatProductText(product.available_options)}
-            </section>
-          ` : ""}
-
-        </div>
-
-        <a class="btn btn-orange detail-inquiry"
-           href="index.html#contact"
-           data-product-name="${escapeHtml(product.name)}">
-          Inquire About This Product ↗
-        </a>
-
-      </div>
-    </div>
-  `;
-
-  const inquiryLink = detailContainer.querySelector(
-    ".detail-inquiry"
-  );
-
-  inquiryLink?.addEventListener("click", () => {
-    sessionStorage.setItem(
-      "zevora-inquiry-product",
-      product.name
-    );
-  });
 }
 
-function showProductError(message) {
-  detailContainer.innerHTML = `
-    <div class="product-error">
-      <h2>${escapeHtml(message)}</h2>
-      <a class="btn btn-orange" href="products.html">
-        Browse Products
-      </a>
-    </div>
-  `;
-}
+setYear();
+initNavigation();
+initInquiryForm();
+initProductCatalogue();
+initProductDetail();
