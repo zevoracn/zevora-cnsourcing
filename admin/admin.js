@@ -1,3 +1,4 @@
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 /* ========================================
@@ -26,7 +27,6 @@ const ALLOWED_IMAGE_TYPES = [
 ======================================== */
 
 const tables = {
-
   customers: {
     title: "Customers",
     cols: ["customer_no", "name", "country", "email", "company_name", "whatsapp"],
@@ -46,15 +46,15 @@ const tables = {
   },
 
   products: {
-  title: "Products",
-  cols: ["product_code", "name", "category", "is_published", "created_at"],
-  labels: {
-    product_code: "Product ID",
-    name: "Product Name",
-    category: "Category",
-    is_published: "Published",
-    created_at: "Upload Date"
-  },
+    title: "Products",
+    cols: ["product_code", "name", "category", "is_published", "created_at"],
+    labels: {
+      product_code: "Product ID",
+      name: "Product Name",
+      category: "Category",
+      is_published: "Published",
+      created_at: "Upload Date"
+    },
     fields: [
       ["name", "Product name", "text", 1],
       ["slug", "Slug (optional)", "text"],
@@ -170,7 +170,6 @@ const tables = {
       ["remarks", "Remarks", "textarea"]
     ]
   }
-
 };
 
 /* ========================================
@@ -1138,12 +1137,19 @@ if (sideNav) {
 async function renderDashboard(area) {
   showPageTitle("Dashboard");
 
-  const moduleNames = Object.keys(tables);
+  // Workspace modules: hide Orders and Documents cards only.
+  // The database configurations remain available elsewhere.
+  const moduleNames = Object.keys(tables).filter(
+    key => !["orders", "documents"].includes(key)
+  );
+
+  // Statistics continue to include every configured table.
+  const statisticsNames = Object.keys(tables);
 
   area.innerHTML = `
     <div class="notice">
       Welcome to your ZEVORA operations workspace.
-      Manage customers, products, suppliers, orders and business documents.
+      Manage customers, products and supplier information.
     </div>
 
     <div class="stats" id="admin-stats">
@@ -1155,8 +1161,8 @@ async function renderDashboard(area) {
       <h2>Workspace modules</h2>
 
       <p>
-        Manage customer relationships, product information,
-        supplier records, orders and business documents.
+        Manage customer relationships, product information
+        and supplier records.
       </p>
 
       <div class="module-grid" style="
@@ -1214,7 +1220,7 @@ async function renderDashboard(area) {
   const statsArea = $("#admin-stats");
 
   const results = await Promise.all(
-    moduleNames.map(async key => {
+    statisticsNames.map(async key => {
       const { count, error } = await sb
         .from(key)
         .select("*", {
@@ -1287,27 +1293,29 @@ async function renderTable(area, tableName) {
             Manage ${esc(config.title.toLowerCase())}.
           </p>
         </div>
+
         ${
-  tableName === "products"
-    ? `
-      <input
-        type="search"
-        id="product-admin-search"
-        placeholder="Search Product ID or name..."
-        autocomplete="off"
-        style="
-          min-width:240px;
-          padding:11px 14px;
-          border:1px solid #dce7de;
-          border-radius:9px;
-          font:inherit;
-          font-size:12px;
-          outline:none;
-        "
-      >
-    `
-    : ""
-}
+          tableName === "products"
+            ? `
+              <input
+                type="search"
+                id="product-admin-search"
+                placeholder="Search Product ID or name..."
+                autocomplete="off"
+                style="
+                  min-width:240px;
+                  padding:11px 14px;
+                  border:1px solid #dce7de;
+                  border-radius:9px;
+                  font:inherit;
+                  font-size:12px;
+                  outline:none;
+                "
+              >
+            `
+            : ""
+        }
+
         <div class="zevora-toolbar-actions">
 
           <button
@@ -1369,27 +1377,27 @@ async function renderTable(area, tableName) {
   try {
     currentRows = await loadRows(tableName);
 
-if (tableName === "products") {
-  const searchInput = area.querySelector("#product-admin-search");
+    if (tableName === "products") {
+      const searchInput = area.querySelector("#product-admin-search");
 
-  searchInput?.addEventListener("input", () => {
-    const query = searchInput.value.trim().toLowerCase();
+      searchInput?.addEventListener("input", () => {
+        const query = searchInput.value.trim().toLowerCase();
 
-    const filteredRows = currentRows.filter(row => {
-      const searchText = [
-        row.product_code,
-        row.name,
-        row.category
-      ].join(" ").toLowerCase();
+        const filteredRows = currentRows.filter(row => {
+          const searchText = [
+            row.product_code,
+            row.name,
+            row.category
+          ].join(" ").toLowerCase();
 
-      return searchText.includes(query);
-    });
+          return searchText.includes(query);
+        });
 
-    drawRows(config, filteredRows);
-  });
-}
+        drawRows(config, filteredRows);
+      });
+    }
 
-drawRows(config, currentRows);
+    drawRows(config, currentRows);
 
   } catch (error) {
     console.error(
@@ -1409,7 +1417,6 @@ drawRows(config, currentRows);
   }
 }
 
-
 /* ========================================
    16. DRAW TABLE ROWS
 ======================================== */
@@ -1419,7 +1426,6 @@ function drawRows(config, rows) {
 
   if (!target) return;
 
-  // Empty state
   if (!rows || !rows.length) {
     target.innerHTML = `
       <div class="zevora-empty-state">
@@ -1440,34 +1446,31 @@ function drawRows(config, rows) {
     return;
   }
 
-  // Only display columns available in returned data
   const columns = (config.cols || []).filter(key =>
     rows.some(row =>
       Object.prototype.hasOwnProperty.call(row, key)
     )
   );
 
-  // Table header
   const tableHead = columns.map(key => `
     <th>
       ${esc(config.labels?.[key] || key.replaceAll("_", " "))}
     </th>
   `).join("");
 
-  // Table body
   const tableBody = rows.map(row => {
     const cells = columns.map(key => {
       let value = row[key];
 
-if (key === "created_at" && value) {
-  value = dateValue(value);
-} else if (value === null || value === undefined || value === "") {
-  value = "—";
-} else if (typeof value === "boolean") {
-  value = value ? "Yes" : "No";
-} else if (typeof value === "object") {
-  value = JSON.stringify(value);
-}
+      if (key === "created_at" && value) {
+        value = dateValue(value);
+      } else if (value === null || value === undefined || value === "") {
+        value = "—";
+      } else if (typeof value === "boolean") {
+        value = value ? "Yes" : "No";
+      } else if (typeof value === "object") {
+        value = JSON.stringify(value);
+      }
 
       return `
         <td>
@@ -1521,7 +1524,6 @@ if (key === "created_at" && value) {
     `;
   }).join("");
 
-  // Render table
   target.innerHTML = `
     <div class="zevora-table-wrap">
 
@@ -1543,7 +1545,6 @@ if (key === "created_at" && value) {
     </div>
   `;
 
-  // Edit buttons
   target.querySelectorAll("[data-edit]").forEach(button => {
     button.addEventListener("click", () => {
       const row = rows.find(
@@ -1556,7 +1557,6 @@ if (key === "created_at" && value) {
     });
   });
 
-  // Delete buttons
   target.querySelectorAll("[data-delete]").forEach(button => {
     button.addEventListener("click", () => {
       const row = rows.find(
@@ -1569,7 +1569,6 @@ if (key === "created_at" && value) {
     });
   });
 
-  // Export document buttons
   target.querySelectorAll("[data-export]").forEach(button => {
     button.addEventListener("click", async () => {
       const row = rows.find(
@@ -1605,12 +1604,10 @@ if (key === "created_at" && value) {
   });
 }
 
-
 /* ========================================
    17. FOREIGN KEY DROPDOWNS
 ======================================== */
 
-// Load customer records
 async function loadCustomers() {
   const { data, error } = await sb
     .from("customers")
@@ -1627,25 +1624,18 @@ async function loadCustomers() {
   return data || [];
 }
 
-
-// Load foreign key options
 async function loadForeignOptions(type) {
-
-  // Customer dropdown
   if (type === "customer_select") {
-
     const rows = await loadCustomers();
 
     return rows.map(row => ({
       id: row.id,
-
       label:
         `${row.name || "Unnamed customer"}` +
         `${row.email ? " — " + row.email : ""}`
     }));
   }
 
-  // No legacy inquiry / quotation dropdowns
   return [];
 }
 
@@ -1658,7 +1648,6 @@ function createField(field, value) {
 
   let safeValue = value ?? "";
 
-  // Supplier default status
   if (
     current === "suppliers" &&
     key === "status" &&
@@ -1667,9 +1656,7 @@ function createField(field, value) {
     safeValue = "potential";
   }
 
-  // Document defaults
   if (current === "documents") {
-
     if (type === "json" && !safeValue) {
       safeValue = key === "items" ? [] : {};
     }
@@ -1698,10 +1685,6 @@ function createField(field, value) {
 
   let control = "";
 
-  /* ----------------------------------------
-     IMAGES
-  ---------------------------------------- */
-
   if (type === "images") {
     const images = Array.isArray(safeValue)
       ? safeValue
@@ -1715,12 +1698,7 @@ function createField(field, value) {
       >
     `;
 
-  /* ----------------------------------------
-     JSON
-  ---------------------------------------- */
-
   } else if (type === "json") {
-
     const jsonText = typeof safeValue === "string"
       ? safeValue
       : JSON.stringify(safeValue, null, 2);
@@ -1749,12 +1727,7 @@ function createField(field, value) {
       </small>
     `;
 
-  /* ----------------------------------------
-     TEXTAREA
-  ---------------------------------------- */
-
   } else if (type === "textarea") {
-
     control = `
       <textarea
         name="${esc(key)}"
@@ -1764,12 +1737,7 @@ function createField(field, value) {
       >${esc(safeValue)}</textarea>
     `;
 
-  /* ----------------------------------------
-     SELECT
-  ---------------------------------------- */
-
   } else if (type === "select") {
-
     control = `
       <select
         name="${esc(key)}"
@@ -1793,12 +1761,7 @@ function createField(field, value) {
       </select>
     `;
 
-  /* ----------------------------------------
-     CHECKBOX
-  ---------------------------------------- */
-
   } else if (type === "checkbox") {
-
     control = `
       <label style="
         display:flex;
@@ -1817,12 +1780,7 @@ function createField(field, value) {
       </label>
     `;
 
-  /* ----------------------------------------
-     CUSTOMER SELECT
-  ---------------------------------------- */
-
   } else if (type === "customer_select") {
-
     control = `
       <select
         name="${esc(key)}"
@@ -1839,12 +1797,7 @@ function createField(field, value) {
       </select>
     `;
 
-  /* ----------------------------------------
-     NORMAL INPUT
-  ---------------------------------------- */
-
   } else {
-
     control = `
       <input
         type="${esc(type)}"
@@ -1878,6 +1831,7 @@ function createField(field, value) {
     </label>
   `;
 }
+
 /* ========================================
    19. POPULATE FOREIGN KEY SELECTS
 ======================================== */
@@ -2090,7 +2044,6 @@ function setupProductImageManager(modal, row) {
 
   dropzone.addEventListener("dragover", event => {
     event.preventDefault();
-
     dropzone.classList.add("drag-active");
   });
 
@@ -2100,9 +2053,7 @@ function setupProductImageManager(modal, row) {
 
   dropzone.addEventListener("drop", event => {
     event.preventDefault();
-
     dropzone.classList.remove("drag-active");
-
     addFiles(event.dataTransfer.files);
   });
 
@@ -2241,8 +2192,10 @@ async function exportDocumentExcel(row) {
       Quantity: Number(item.quantity || 0),
       Unit: item.unit || "PCS",
       "Unit Price": Number(item.unit_price || 0),
-      Amount: Number(item.amount ??
-        Number(item.quantity || 0) * Number(item.unit_price || 0))
+      Amount: Number(
+        item.amount ??
+        Number(item.quantity || 0) * Number(item.unit_price || 0)
+      )
     }));
 
     const infoRows = [
@@ -2305,7 +2258,7 @@ async function exportDocumentExcel(row) {
 
     XLSX.writeFile(workbook, filename);
 
-    } catch (error) {
+  } catch (error) {
     console.error("Excel export failed:", error);
     throw error;
   }
@@ -2580,7 +2533,6 @@ async function openEditor(row, config) {
     handleKeydown
   );
 
-  // Populate customer dropdowns.
   await populateForeignSelects(modal);
 
   if (closed || !document.body.contains(modal)) {
@@ -2593,10 +2545,6 @@ async function openEditor(row, config) {
     firstInput.focus();
   }
 
-  /* ----------------------------------------
-     FORM SAVE
-  ---------------------------------------- */
-
   recordForm.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -2605,7 +2553,6 @@ async function openEditor(row, config) {
     isSaving = true;
 
     const saveButton = modal.querySelector("#save-record");
-
     const originalText = saveButton?.textContent || "Save";
 
     setButtonLoading(
@@ -2624,7 +2571,6 @@ async function openEditor(row, config) {
       for (const field of config.fields) {
         const [key, label, type] = field;
 
-        // Checkbox
         if (type === "checkbox") {
           obj[key] = formData.has(key);
           continue;
@@ -2632,7 +2578,6 @@ async function openEditor(row, config) {
 
         let value = formData.get(key);
 
-        // Images
         if (type === "images") {
           try {
             const parsed = JSON.parse(value || "[]");
@@ -2648,7 +2593,6 @@ async function openEditor(row, config) {
           continue;
         }
 
-        // JSON fields
         if (type === "json") {
           const defaultValue = key === "items" ? [] : {};
 
@@ -2693,10 +2637,7 @@ async function openEditor(row, config) {
           continue;
         }
 
-        // Empty values
         if (value === null || value.trim() === "") {
-
-          // Supplier status
           if (
             tableName === "suppliers" &&
             key === "status"
@@ -2705,9 +2646,7 @@ async function openEditor(row, config) {
             continue;
           }
 
-          // Document defaults
           if (tableName === "documents") {
-
             if (
               [
                 "subtotal",
@@ -2732,18 +2671,15 @@ async function openEditor(row, config) {
             }
           }
 
-          // Empty numeric values
           if (type === "number") {
             obj[key] = null;
             continue;
           }
 
-          // Other empty optional fields
           obj[key] = null;
           continue;
         }
 
-        // Number fields
         if (type === "number") {
           value = Number(value);
 
@@ -2757,13 +2693,8 @@ async function openEditor(row, config) {
           continue;
         }
 
-        // Normal text / date / select fields
         obj[key] = value;
       }
-
-      /* ----------------------------------------
-         PRODUCT IMAGE UPLOAD
-      ---------------------------------------- */
 
       if (tableName === "products" && imageManager) {
         await imageManager.upload();
@@ -2777,43 +2708,20 @@ async function openEditor(row, config) {
         );
       }
 
-      /* ----------------------------------------
-         DOCUMENT NUMBER
-      ---------------------------------------- */
-
-      // Do not send document_no.
-      // Supabase trigger automatically generates:
-      // ZV-QUO-00001 / ZV-PI-00001 / ZV-CI-00001 / ZV-PL-00001
-
+      // Supabase generates document_no automatically.
       if (tableName === "documents") {
         delete obj.document_no;
       }
 
-      /* ----------------------------------------
-         SUPPLIER NUMBER
-      ---------------------------------------- */
-
-      // Do not send supplier_no.
-      // Database default generates ZV-SUP-00001.
-
+      // Database generates supplier_no automatically.
       if (tableName === "suppliers") {
         delete obj.supplier_no;
       }
 
-      /* ----------------------------------------
-         CUSTOMER NUMBER
-      ---------------------------------------- */
-
-      // Do not send customer_no.
-      // Database default generates ZV-CUS-00001.
-
+      // Database generates customer_no automatically.
       if (tableName === "customers") {
         delete obj.customer_no;
       }
-
-      /* ----------------------------------------
-         SAVE TO SUPABASE
-      ---------------------------------------- */
 
       let result;
 
