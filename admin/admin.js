@@ -281,9 +281,6 @@ function dateValue(value) {
   });
 }
 
-  return date.toLocaleDateString();
-}
-
 /* ========================================
    5. ADMIN BUTTON & TABLE CSS
 ======================================== */
