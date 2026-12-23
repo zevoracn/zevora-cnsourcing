@@ -200,16 +200,159 @@ function renderInfoBlock(title, value, icon) {
     </section>`;
 }
 
+
 async function initProductDetail() {
   const root = $("#product-detail");
   if (!root) return;
 
+  root.classList.remove("is-loaded");
+
   const productId = new URLSearchParams(window.location.search).get("id");
+
   if (!productId) {
-  root.innerHTML = `<div class="catalog-empty catalog-error"><strong>Product not found.</strong><span>The product link is missing its ID.</span><a class="text-link" href="products.html">Browse all products ↗</a></div>`;
-  root.classList.add("is-loaded");
-  return;
+    root.innerHTML = `
+      <div class="catalog-empty catalog-error">
+        <strong>Product not found.</strong>
+        <span>The product link is missing its ID.</span>
+        <a class="text-link" href="products.html">Browse all products ↗</a>
+      </div>`;
+    root.classList.add("is-loaded");
+    return;
+  }
+
+  try {
+    const { data: product, error } = await supabase
+      .from("products")
+      .select("id,product_code,name,category,description,specifications,materials,available_options,images,is_published")
+      .eq("id", productId)
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!product) {
+      root.innerHTML = `
+        <div class="catalog-empty catalog-error">
+          <strong>This product is unavailable.</strong>
+          <span>It may have been unpublished or the link may be incorrect.</span>
+          <a class="text-link" href="products.html">Browse all products ↗</a>
+        </div>`;
+      root.classList.add("is-loaded");
+      return;
+    }
+
+    const images = Array.isArray(product.images)
+      ? product.images.filter(item => typeof item === "string" && item.trim())
+      : [];
+
+    const mainImage = images[0] || "";
+
+    const imageMarkup = mainImage
+      ? `<img id="detail-main-image" src="${escapeHTML(mainImage)}" alt="${escapeHTML(product.name)}">`
+      : `<div class="detail-image-fallback">Product image coming soon</div>`;
+
+    const thumbnails = images.length > 1
+      ? `<div class="detail-thumbnails" aria-label="Product images">
+          ${images.map((src, index) => `
+            <button class="detail-thumbnail ${index === 0 ? "active" : ""}"
+              type="button"
+              data-image-index="${index}"
+              aria-label="Show product image ${index + 1}">
+              <img src="${escapeHTML(src)}" alt="" loading="lazy">
+            </button>
+          `).join("")}
+        </div>`
+      : "";
+
+    document.title = `${product.name} | ZEVORA China Sourcing`;
+
+    const breadcrumb = $("#breadcrumb-product");
+    if (breadcrumb) breadcrumb.textContent = product.name;
+
+    root.innerHTML = `
+      <div class="detail-layout">
+        <div class="detail-gallery-column">
+          <div class="detail-main-image">
+            ${imageMarkup}
+          </div>
+          ${thumbnails}
+        </div>
+
+        <div class="detail-copy">
+          <span class="detail-category">
+            ${escapeHTML(product.category || "OUTDOOR PRODUCT")}
+          </span>
+
+          <span class="detail-product-code">
+            Product ID: ${escapeHTML(product.product_code || "—")}
+          </span>
+
+          <h1>${escapeHTML(product.name)}</h1>
+
+          ${safeText(product.description)
+            ? `<p class="detail-description">${escapeHTML(product.description)}</p>`
+            : ""}
+
+          <div class="detail-accent"></div>
+
+          <div class="detail-information" tabindex="0"
+            role="region"
+            aria-label="Product information; scroll to read all details">
+
+            ${renderInfoBlock("Materials", product.materials, "✳")}
+            ${renderInfoBlock("Specifications", product.specifications, "▤")}
+            ${renderInfoBlock("Available Options", product.available_options, "◇")}
+
+          </div>
+
+          <a class="button button-orange detail-inquiry"
+            href="index.html#contact"
+            data-inquiry-product="${escapeHTML(product.name)}">
+            Inquire About This Product ↗
+          </a>
+
+          <p class="detail-note">
+            Product details are provided for reference. Contact us for sourcing support and a quotation.
+          </p>
+        </div>
+      </div>`;
+
+    root.classList.add("is-loaded");
+
+    const main = $("#detail-main-image", root);
+
+    root.querySelectorAll(".detail-thumbnail").forEach(button => {
+      button.addEventListener("click", () => {
+        const index = Number(button.dataset.imageIndex);
+
+        if (!main || !images[index]) return;
+
+        main.src = images[index];
+
+        root.querySelectorAll(".detail-thumbnail").forEach(item => {
+          item.classList.toggle("active", item === button);
+        });
+      });
+    });
+
+    root.querySelector("[data-inquiry-product]")?.addEventListener("click", () => {
+      sessionStorage.setItem("zevora-inquiry-product", product.name);
+    });
+
+  } catch (error) {
+    console.error("ZEVORA product detail loading failed:", error);
+
+    root.innerHTML = `
+      <div class="catalog-empty catalog-error">
+        <strong>Product details could not be loaded.</strong>
+        <span>Please refresh the page. If the issue continues, check the product ID and public SELECT policy.</span>
+        <a class="text-link" href="products.html">Browse all products ↗</a>
+      </div>`;
+
+    root.classList.add("is-loaded");
+  }
 }
+
 }
   }
 
