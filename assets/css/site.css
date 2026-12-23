@@ -462,3 +462,11 @@ h1 em, h2 em { color: var(--mint-dark); font-style: normal; }
   .detail-thumbnail { width: 62px; height: 62px; }
   .footer-inner > small { width: 100%; }
 }
+.detail-product-code {
+  display: inline-block;
+  margin: 8px 0 12px;
+  color: #4F8F78;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
