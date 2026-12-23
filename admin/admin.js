@@ -982,10 +982,13 @@ if (loginForm) {
 async function showApp() {
   if (!user) return false;
 
-  // Hide legacy Inquiries and Supplier Products navigation.
-  document.querySelectorAll(
-    '[data-view="customer_inquiries"], [data-view="supplier_products"]'
-  ).forEach(item => {
+  // Hide legacy modules.
+  document.querySelectorAll(`
+    [data-view="customer_inquiries"],
+    [data-view="supplier_products"],
+    [data-view="quotations"],
+    [data-view="quotation_items"]
+  `).forEach(item => {
     item.hidden = true;
     item.style.display = "none";
   });
@@ -1005,7 +1008,7 @@ async function showApp() {
 
     if (!profile) {
       throw new Error(
-        "Your account has no user_profiles record. Please check the admin profile setup."
+        "Your account has no user_profiles record."
       );
     }
 
@@ -1053,6 +1056,7 @@ async function showApp() {
     return false;
   }
 }
+
 /* ========================================
    11. SIGN OUT
 ======================================== */
@@ -1125,7 +1129,7 @@ async function renderDashboard(area) {
   area.innerHTML = `
     <div class="notice">
       Welcome to your ZEVORA operations workspace.
-      Customer records and supplier costs are restricted to authorized staff.
+      Manage customers, products, suppliers, orders and business documents.
     </div>
 
     <div class="stats" id="admin-stats">
@@ -1137,8 +1141,8 @@ async function renderDashboard(area) {
       <h2>Workspace modules</h2>
 
       <p>
-        Manage customer relationships, products,
-        supplier records, quotations and orders.
+        Manage customer relationships, product information,
+        supplier records, orders and business documents.
       </p>
 
       <div class="module-grid" style="
@@ -1351,6 +1355,7 @@ async function renderTable(area, tableName) {
   }
 }
 
+
 /* ========================================
    16. DRAW TABLE ROWS
 ======================================== */
@@ -1360,7 +1365,8 @@ function drawRows(config, rows) {
 
   if (!target) return;
 
-  if (!rows.length) {
+  // Empty state
+  if (!rows || !rows.length) {
     target.innerHTML = `
       <div class="zevora-empty-state">
 
@@ -1380,12 +1386,86 @@ function drawRows(config, rows) {
     return;
   }
 
-  const columns = config.cols.filter(key =>
+  // Only display columns available in returned data
+  const columns = (config.cols || []).filter(key =>
     rows.some(row =>
       Object.prototype.hasOwnProperty.call(row, key)
     )
   );
 
+  // Table header
+  const tableHead = columns.map(key => `
+    <th>
+      ${esc(config.labels?.[key] || key.replaceAll("_", " "))}
+    </th>
+  `).join("");
+
+  // Table body
+  const tableBody = rows.map(row => {
+    const cells = columns.map(key => {
+      let value = row[key];
+
+      if (value === null || value === undefined || value === "") {
+        value = "—";
+      } else if (typeof value === "boolean") {
+        value = value ? "Yes" : "No";
+      } else if (typeof value === "object") {
+        value = JSON.stringify(value);
+      }
+
+      return `
+        <td>
+          ${esc(String(value))}
+        </td>
+      `;
+    }).join("");
+
+    return `
+      <tr>
+
+        ${cells}
+
+        <td>
+          <div class="zevora-row-actions">
+
+            ${
+              current === "documents"
+                ? `
+                  <button
+                    type="button"
+                    class="z-btn z-btn-edit"
+                    data-export="${esc(String(row.id))}"
+                  >
+                    ↓ Excel
+                  </button>
+                `
+                : ""
+            }
+
+            <button
+              type="button"
+              class="z-btn z-btn-edit"
+              data-edit="${esc(String(row.id))}"
+            >
+              ✎ Edit
+            </button>
+
+            <button
+              type="button"
+              class="z-btn z-btn-delete"
+              data-delete="${esc(String(row.id))}"
+            >
+              × Delete
+            </button>
+
+          </div>
+        </td>
+
+      </tr>
+    `;
+  }).join("");
+
+  // Render table
   target.innerHTML = `
     <div class="zevora-table-wrap">
 
@@ -1393,67 +1473,13 @@ function drawRows(config, rows) {
 
         <thead>
           <tr>
-
-            ${columns.map(key => `
-              <th>${esc(fieldLabel(key))}</th>
-            `).join("")}
-
-            <th style="text-align:right">
-              Actions
-            </th>
-
+            ${tableHead}
+            <th>Actions</th>
           </tr>
         </thead>
 
         <tbody>
-
-          ${rows.map(row => `
-            <tr>
-
-              ${columns.map(key => `
-                <td style="
-                  max-width:260px;
-                  overflow-wrap:anywhere;
-                ">
-                  ${esc(
-                    key === "created_at" || key === "valid_until"
-                      ? dateValue(row[key])
-                      : format(row[key])
-                  )}
-                </td>
-              `).join("")}
-
-              <td class="z-actions-cell">
-
-                <div class="zevora-row-actions">
-
-                  <button
-                    type="button"
-                    class="z-btn z-btn-edit"
-                    data-edit="${esc(row.id)}"
-                    title="Edit record"
-                  >
-                    <span class="z-btn-icon">✎</span>
-                    Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    class="z-btn z-btn-delete"
-                    data-delete="${esc(row.id)}"
-                    title="Delete record"
-                  >
-                    <span class="z-btn-icon">×</span>
-                    Delete
-                  </button>
-
-                </div>
-
-              </td>
-
-            </tr>
-          `).join("")}
-
+          ${tableBody}
         </tbody>
 
       </table>
@@ -1461,6 +1487,7 @@ function drawRows(config, rows) {
     </div>
   `;
 
+  // Edit buttons
   target.querySelectorAll("[data-edit]").forEach(button => {
     button.addEventListener("click", () => {
       const row = rows.find(
@@ -1473,6 +1500,7 @@ function drawRows(config, rows) {
     });
   });
 
+  // Delete buttons
   target.querySelectorAll("[data-delete]").forEach(button => {
     button.addEventListener("click", () => {
       const row = rows.find(
@@ -1484,12 +1512,49 @@ function drawRows(config, rows) {
       }
     });
   });
+
+  // Export document buttons
+  target.querySelectorAll("[data-export]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const row = rows.find(
+        item => String(item.id) === button.dataset.export
+      );
+
+      if (!row) return;
+
+      if (typeof exportDocumentExcel !== "function") {
+        alert("Excel export function is not available.");
+        return;
+      }
+
+      try {
+        button.disabled = true;
+        button.textContent = "Exporting...";
+
+        await exportDocumentExcel(row);
+
+      } catch (error) {
+        console.error("Document export error:", error);
+
+        alert(
+          error.message ||
+          "Unable to export this document."
+        );
+
+      } finally {
+        button.disabled = false;
+        button.textContent = "↓ Excel";
+      }
+    });
+  });
 }
+
 
 /* ========================================
    17. FOREIGN KEY DROPDOWNS
 ======================================== */
 
+// Load customer records
 async function loadCustomers() {
   const { data, error } = await sb
     .from("customers")
@@ -1498,87 +1563,34 @@ async function loadCustomers() {
       ascending: true
     });
 
-  if (error) throw error;
+  if (error) {
+    console.error("Load customers error:", error);
+    throw error;
+  }
 
   return data || [];
 }
 
+
+// Load foreign key options
 async function loadForeignOptions(type) {
+
+  // Customer dropdown
   if (type === "customer_select") {
+
     const rows = await loadCustomers();
 
     return rows.map(row => ({
       id: row.id,
+
       label:
         `${row.name || "Unnamed customer"}` +
         `${row.email ? " — " + row.email : ""}`
     }));
   }
 
+  // No legacy inquiry / quotation dropdowns
   return [];
-}
-
-  if (type === "supplier_select") {
-    query = sb
-      .from("suppliers")
-      .select("id,name")
-      .order("name");
-
-  } else if (type === "product_select") {
-    query = sb
-      .from("products")
-      .select("id,name")
-      .order("name");
-
-  } else if (type === "inquiry_select") {
-    query = sb
-      .from("customer_inquiries")
-      .select("id,products,created_at")
-      .order("created_at", {
-        ascending: false
-      });
-
-  } else if (type === "quotation_select") {
-    query = sb
-      .from("quotations")
-      .select("id,quote_no")
-      .order("created_at", {
-        ascending: false
-      });
-
-  } else {
-    return [];
-  }
-
-  const { data, error } = await query;
-
-  if (error) throw error;
-
-  return (data || []).map(row => {
-    let label = "";
-
-    if (type === "supplier_select") {
-      label = row.name || "Unnamed supplier";
-
-    } else if (type === "product_select") {
-      label = row.name || "Unnamed product";
-
-    } else if (type === "inquiry_select") {
-      label = row.products || "Inquiry";
-
-      if (row.created_at) {
-        label += ` — ${dateValue(row.created_at)}`;
-      }
-
-    } else if (type === "quotation_select") {
-      label = row.quote_no || "Quotation";
-    }
-
-    return {
-      id: row.id,
-      label
-    };
-  });
 }
 
 /* ========================================
@@ -1590,46 +1602,69 @@ function createField(field, value) {
 
   let safeValue = value ?? "";
 
-  if (current === "suppliers" && key === "status" && !safeValue) {
+  // Supplier default status
+  if (
+    current === "suppliers" &&
+    key === "status" &&
+    !safeValue
+  ) {
     safeValue = "potential";
   }
 
-  if (current === "documents" && type === "json" && !safeValue) {
-    if (key === "items") safeValue = "[]";
-    else safeValue = "{}";
+  // Document defaults
+  if (current === "documents") {
+
+    if (type === "json" && !safeValue) {
+      safeValue = key === "items" ? [] : {};
+    }
+
+    if (key === "currency" && !safeValue) {
+      safeValue = "USD";
+    }
+
+    if (key === "status" && !safeValue) {
+      safeValue = "Draft";
+    }
+
+    if (
+      [
+        "subtotal",
+        "discount",
+        "shipping",
+        "other_charges",
+        "total"
+      ].includes(key) &&
+      (safeValue === "" || safeValue === null)
+    ) {
+      safeValue = 0;
+    }
   }
 
   let control = "";
 
+  /* ----------------------------------------
+     IMAGES
+  ---------------------------------------- */
+
   if (type === "images") {
-    let images = Array.isArray(safeValue) ? safeValue : [];
+    const images = Array.isArray(safeValue)
+      ? safeValue
+      : [];
 
     control = `
-      <input type="hidden"
+      <input
+        type="hidden"
         name="${esc(key)}"
-        value="${esc(JSON.stringify(images))}">
+        value="${esc(JSON.stringify(images))}"
+      >
     `;
 
-    if (type === "json") {
-  try {
-    obj[key] = JSON.parse(value);
-  } catch {
-    throw new Error(`${label}: Invalid JSON format.`);
-  }
+  /* ----------------------------------------
+     JSON
+  ---------------------------------------- */
 
-} else if (type === "images") {
-  try {
-    const parsed = JSON.parse(value);
-    obj[key] = Array.isArray(parsed) ? parsed : [];
-  } catch {
-    obj[key] = [];
-  }
-
-} else {
-  obj[key] = value;
-}
-     
   } else if (type === "json") {
+
     const jsonText = typeof safeValue === "string"
       ? safeValue
       : JSON.stringify(safeValue, null, 2);
@@ -1648,12 +1683,22 @@ function createField(field, value) {
           background:#f7faf7;
         "
       >${esc(jsonText)}</textarea>
-      <small style="display:block;color:#829087;margin-top:5px">
+
+      <small style="
+        display:block;
+        color:#829087;
+        margin-top:5px;
+      ">
         Enter valid JSON format.
       </small>
     `;
 
+  /* ----------------------------------------
+     TEXTAREA
+  ---------------------------------------- */
+
   } else if (type === "textarea") {
+
     control = `
       <textarea
         name="${esc(key)}"
@@ -1663,33 +1708,65 @@ function createField(field, value) {
       >${esc(safeValue)}</textarea>
     `;
 
+  /* ----------------------------------------
+     SELECT
+  ---------------------------------------- */
+
   } else if (type === "select") {
+
     control = `
       <select
         name="${esc(key)}"
         ${required ? "required" : ""}
         style="width:100%;box-sizing:border-box"
       >
-        <option value="">Select ${esc(label)}</option>
+
+        <option value="">
+          Select ${esc(label)}
+        </option>
+
         ${(options || []).map(option => `
-          <option value="${esc(option)}"
-            ${String(safeValue) === option ? "selected" : ""}>
+          <option
+            value="${esc(option)}"
+            ${String(safeValue) === option ? "selected" : ""}
+          >
             ${esc(option)}
           </option>
         `).join("")}
+
       </select>
     `;
 
+  /* ----------------------------------------
+     CHECKBOX
+  ---------------------------------------- */
+
   } else if (type === "checkbox") {
+
     control = `
-      <label style="display:flex;align-items:center;gap:8px">
-        <input type="checkbox" name="${esc(key)}"
-          ${safeValue ? "checked" : ""}>
+      <label style="
+        display:flex;
+        align-items:center;
+        gap:8px;
+      ">
+
+        <input
+          type="checkbox"
+          name="${esc(key)}"
+          ${safeValue ? "checked" : ""}
+        >
+
         <span>${esc(label)}</span>
+
       </label>
     `;
 
+  /* ----------------------------------------
+     CUSTOMER SELECT
+  ---------------------------------------- */
+
   } else if (type === "customer_select") {
+
     control = `
       <select
         name="${esc(key)}"
@@ -1698,11 +1775,20 @@ function createField(field, value) {
         ${required ? "required" : ""}
         style="width:100%;box-sizing:border-box"
       >
-        <option value="">Loading customers...</option>
+
+        <option value="">
+          Loading customers...
+        </option>
+
       </select>
     `;
 
+  /* ----------------------------------------
+     NORMAL INPUT
+  ---------------------------------------- */
+
   } else {
+
     control = `
       <input
         type="${esc(type)}"
@@ -1722,15 +1808,20 @@ function createField(field, value) {
       font-size:13px;
       font-weight:600;
     ">
-      <span style="display:block;margin-bottom:6px">
+
+      <span style="
+        display:block;
+        margin-bottom:6px;
+      ">
         ${esc(label)}
         ${required ? '<span style="color:#c33">*</span>' : ""}
       </span>
+
       ${control}
+
     </label>
   `;
 }
-
 /* ========================================
    19. POPULATE FOREIGN KEY SELECTS
 ======================================== */
@@ -2057,6 +2148,113 @@ function setupProductImageManager(modal, row) {
     }
   };
 }
+
+/* ========================================
+   20B. EXCEL EXPORT
+======================================== */
+
+async function loadExcelLibrary() {
+  if (window.XLSX) return;
+
+  await new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+
+    script.src =
+      "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+
+    script.onload = resolve;
+    script.onerror = () => reject(
+      new Error("Unable to load Excel export library.")
+    );
+
+    document.head.appendChild(script);
+  });
+}
+
+async function exportDocumentExcel(row) {
+  try {
+    await loadExcelLibrary();
+
+    const items = Array.isArray(row.items) ? row.items : [];
+
+    const itemRows = items.map((item, index) => ({
+      No: index + 1,
+      "Product Name": item.name || item.product_name || "",
+      Description: item.description || "",
+      Specification: item.specification || "",
+      Quantity: Number(item.quantity || 0),
+      Unit: item.unit || "PCS",
+      "Unit Price": Number(item.unit_price || 0),
+      Amount: Number(item.amount ??
+        Number(item.quantity || 0) * Number(item.unit_price || 0))
+    }));
+
+    const infoRows = [
+      ["Document Type", row.document_type],
+      ["Document No.", row.document_no],
+      ["Date", row.document_date],
+      ["Valid Until", row.valid_until || ""],
+      ["Currency", row.currency],
+      ["Status", row.status],
+      [],
+      ["Seller Information", ""],
+      ...Object.entries(row.seller_info || {}),
+      [],
+      ["Buyer Information", ""],
+      ...Object.entries(row.buyer_info || {}),
+      [],
+      ["Shipping Information", ""],
+      ...Object.entries(row.shipping_info || {}),
+      [],
+      ["Payment Terms", row.payment_terms || ""],
+      ["Incoterms", row.incoterms || ""],
+      ["Port of Loading", row.port_of_loading || ""],
+      ["Destination", row.destination || ""],
+      [],
+      ["Subtotal", Number(row.subtotal || 0)],
+      ["Discount", Number(row.discount || 0)],
+      ["Shipping", Number(row.shipping || 0)],
+      ["Other Charges", Number(row.other_charges || 0)],
+      ["Total", Number(row.total || 0)],
+      ["Remarks", row.remarks || ""]
+    ];
+
+    const workbook = XLSX.utils.book_new();
+
+    const infoSheet = XLSX.utils.aoa_to_sheet(infoRows);
+    const itemsSheet = XLSX.utils.json_to_sheet(itemRows);
+
+    infoSheet["!cols"] = [
+      { wch: 25 },
+      { wch: 45 }
+    ];
+
+    itemsSheet["!cols"] = [
+      { wch: 8 },
+      { wch: 25 },
+      { wch: 35 },
+      { wch: 25 },
+      { wch: 12 },
+      { wch: 12 },
+      { wch: 15 },
+      { wch: 15 }
+    ];
+
+    XLSX.utils.book_append_sheet(workbook, infoSheet, "Document");
+    XLSX.utils.book_append_sheet(workbook, itemsSheet, "Items");
+
+    const filename =
+      `${row.document_no || row.document_type || "ZEVORA"}`
+      .replace(/[^a-zA-Z0-9_-]/g, "_") + ".xlsx";
+
+    XLSX.writeFile(workbook, filename);
+
+    } catch (error) {
+    console.error("Excel export failed:", error);
+    throw error;
+  }
+}
+
 /* ========================================
    21. EDITOR MODAL
 ======================================== */
@@ -2064,7 +2262,6 @@ function setupProductImageManager(modal, row) {
 async function openEditor(row, config) {
   const tableName = current;
 
-  // Prevent multiple editor modals.
   if ($("#admin-editor-modal")) return;
 
   injectAdminStyles();
@@ -2079,18 +2276,6 @@ async function openEditor(row, config) {
 
   const previousOverflow = document.body.style.overflow;
   const previousFocus = document.activeElement;
-
-  const quoteInfo = tableName === "quotations"
-    ? `
-      <div data-quote-info>
-        ${
-          row
-            ? `Quote Number: <strong>${esc(row.quote_no || "—")}</strong>`
-            : "Quote number will be generated automatically after saving."
-        }
-      </div>
-    `
-    : "";
 
   const productImageSection = tableName === "products"
     ? `
@@ -2173,7 +2358,26 @@ async function openEditor(row, config) {
 
         <div class="zevora-modal-body">
 
-          ${quoteInfo}
+          ${
+            tableName === "documents"
+              ? `
+                <div style="
+                  padding:12px 14px;
+                  margin-bottom:18px;
+                  border-radius:10px;
+                  background:#edf6ee;
+                  color:#477d5b;
+                  font-size:12px;
+                ">
+                  ${
+                    row
+                      ? `Document No.: <strong>${esc(row.document_no || "—")}</strong>`
+                      : "Document number will be generated automatically after saving."
+                  }
+                </div>
+              `
+              : ""
+          }
 
           ${config.fields.map(field =>
             createField(field, row?.[field[0]])
@@ -2209,11 +2413,8 @@ async function openEditor(row, config) {
   `;
 
   document.body.appendChild(modal);
-
-  // Lock background page scrolling.
   document.body.style.overflow = "hidden";
 
-  // Reset the form's internal scroll position.
   const modalBody = modal.querySelector(".zevora-modal-body");
 
   if (modalBody) {
@@ -2241,9 +2442,7 @@ async function openEditor(row, config) {
         textarea:not([disabled]),
         [tabindex]:not([tabindex="-1"])
       `)
-    ).filter(element => {
-      return element.offsetParent !== null;
-    });
+    ).filter(element => element.offsetParent !== null);
   }
 
   function handleKeydown(event) {
@@ -2279,11 +2478,10 @@ async function openEditor(row, config) {
         event.preventDefault();
         last.focus();
       }
-    } else {
-      if (document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+
+    } else if (document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
   }
 
@@ -2326,19 +2524,22 @@ async function openEditor(row, config) {
     handleKeydown
   );
 
-  // Populate foreign-key dropdowns after the modal is in the DOM.
+  // Populate customer dropdowns.
   await populateForeignSelects(modal);
 
   if (closed || !document.body.contains(modal)) {
     return;
   }
 
-  // Focus the first available form control.
   const firstInput = getFocusableElements()[0];
 
   if (firstInput) {
     firstInput.focus();
   }
+
+  /* ----------------------------------------
+     FORM SAVE
+  ---------------------------------------- */
 
   recordForm.addEventListener("submit", async event => {
     event.preventDefault();
@@ -2348,8 +2549,6 @@ async function openEditor(row, config) {
     isSaving = true;
 
     const saveButton = modal.querySelector("#save-record");
-    const cancelButton = modal.querySelector("#cancel-editor");
-    const closeButton = modal.querySelector("#close-editor");
 
     const originalText = saveButton?.textContent || "Save";
 
@@ -2359,8 +2558,8 @@ async function openEditor(row, config) {
       originalText
     );
 
-    if (cancelButton) cancelButton.disabled = true;
-    if (closeButton) closeButton.disabled = true;
+    cancelButton.disabled = true;
+    closeButton.disabled = true;
 
     try {
       const formData = new FormData(recordForm);
@@ -2369,6 +2568,7 @@ async function openEditor(row, config) {
       for (const field of config.fields) {
         const [key, label, type] = field;
 
+        // Checkbox
         if (type === "checkbox") {
           obj[key] = formData.has(key);
           continue;
@@ -2376,47 +2576,10 @@ async function openEditor(row, config) {
 
         let value = formData.get(key);
 
-        if (value === null || value === "") {
-
-  if (tableName === "suppliers" && key === "status") {
-    obj[key] = "potential";
-    continue;
-  }
-
-  if (tableName === "documents") {
-    if (["subtotal", "discount", "shipping", "other_charges", "total"].includes(key)) {
-      obj[key] = 0;
-      continue;
-    }
-
-    if (key === "currency") {
-      obj[key] = "USD";
-      continue;
-    }
-
-    if (key === "status") {
-      obj[key] = "Draft";
-      continue;
-    }
-  }
-
-  obj[key] = null;
-  continue;
-}
-
-        if (type === "number") {
-          value = Number(value);
-
-          if (!Number.isFinite(value)) {
-            throw new Error(
-              `${label} must be a valid number.`
-            );
-          }
-        }
-
+        // Images
         if (type === "images") {
           try {
-            const parsed = JSON.parse(value);
+            const parsed = JSON.parse(value || "[]");
 
             obj[key] = Array.isArray(parsed)
               ? parsed
@@ -2426,9 +2589,120 @@ async function openEditor(row, config) {
             obj[key] = [];
           }
 
-        } else {
-          obj[key] = value;
+          continue;
         }
+
+        // JSON fields
+        if (type === "json") {
+          const defaultValue = key === "items" ? [] : {};
+
+          if (value === null || value.trim() === "") {
+            obj[key] = defaultValue;
+            continue;
+          }
+
+          try {
+            obj[key] = JSON.parse(value);
+
+          } catch {
+            throw new Error(
+              `${label}: Invalid JSON format.`
+            );
+          }
+
+          if (
+            obj[key] === null ||
+            typeof obj[key] !== "object"
+          ) {
+            throw new Error(
+              `${label}: Please enter a valid JSON object or array.`
+            );
+          }
+
+          if (key === "items" && !Array.isArray(obj[key])) {
+            throw new Error(
+              "Product Items must be a JSON array."
+            );
+          }
+
+          if (
+            key !== "items" &&
+            Array.isArray(obj[key])
+          ) {
+            throw new Error(
+              `${label} must be a JSON object, not an array.`
+            );
+          }
+
+          continue;
+        }
+
+        // Empty values
+        if (value === null || value.trim() === "") {
+
+          // Supplier status
+          if (
+            tableName === "suppliers" &&
+            key === "status"
+          ) {
+            obj[key] = "potential";
+            continue;
+          }
+
+          // Document defaults
+          if (tableName === "documents") {
+
+            if (
+              [
+                "subtotal",
+                "discount",
+                "shipping",
+                "other_charges",
+                "total"
+              ].includes(key)
+            ) {
+              obj[key] = 0;
+              continue;
+            }
+
+            if (key === "currency") {
+              obj[key] = "USD";
+              continue;
+            }
+
+            if (key === "status") {
+              obj[key] = "Draft";
+              continue;
+            }
+          }
+
+          // Empty numeric values
+          if (type === "number") {
+            obj[key] = null;
+            continue;
+          }
+
+          // Other empty optional fields
+          obj[key] = null;
+          continue;
+        }
+
+        // Number fields
+        if (type === "number") {
+          value = Number(value);
+
+          if (!Number.isFinite(value)) {
+            throw new Error(
+              `${label} must be a valid number.`
+            );
+          }
+
+          obj[key] = value;
+          continue;
+        }
+
+        // Normal text / date / select fields
+        obj[key] = value;
       }
 
       /* ----------------------------------------
@@ -2438,60 +2712,51 @@ async function openEditor(row, config) {
       if (tableName === "products" && imageManager) {
         await imageManager.upload();
 
+        const imageInput = recordForm.querySelector(
+          '[name="images"]'
+        );
+
         obj.images = JSON.parse(
-          recordForm.querySelector('[name="images"]').value || "[]"
+          imageInput?.value || "[]"
         );
       }
 
       /* ----------------------------------------
-         QUOTATIONS: AUTOMATIC QUOTE NUMBER
+         DOCUMENT NUMBER
       ---------------------------------------- */
 
-      if (tableName === "quotations") {
-        if (row) {
-          const { error } = await sb
-            .from("quotations")
-            .update(obj)
-            .eq("id", row.id);
+      // Do not send document_no.
+      // Supabase trigger automatically generates:
+      // ZV-QUO-00001 / ZV-PI-00001 / ZV-CI-00001 / ZV-PL-00001
 
-          if (error) throw error;
-
-          close();
-
-          await render();
-
-          alert("Quotation updated successfully.");
-
-          return;
-        }
-
-        const { data: savedRecord, error } = await sb
-          .from("quotations")
-          .insert(obj)
-          .select("*")
-          .single();
-
-        if (error) throw error;
-
-        if (!savedRecord?.quote_no) {
-          throw new Error(
-            "Quotation was saved, but the generated quote number was not returned. Please refresh the quotation list."
-          );
-        }
-
-        close();
-
-        await render();
-
-        alert(
-          `Quotation created successfully!\n\nQuote Number: ${savedRecord.quote_no}`
-        );
-
-        return;
+      if (tableName === "documents") {
+        delete obj.document_no;
       }
 
       /* ----------------------------------------
-         OTHER MODULES: NORMAL SAVE
+         SUPPLIER NUMBER
+      ---------------------------------------- */
+
+      // Do not send supplier_no.
+      // Database default generates ZV-SUP-00001.
+
+      if (tableName === "suppliers") {
+        delete obj.supplier_no;
+      }
+
+      /* ----------------------------------------
+         CUSTOMER NUMBER
+      ---------------------------------------- */
+
+      // Do not send customer_no.
+      // Database default generates ZV-CUS-00001.
+
+      if (tableName === "customers") {
+        delete obj.customer_no;
+      }
+
+      /* ----------------------------------------
+         SAVE TO SUPABASE
       ---------------------------------------- */
 
       let result;
@@ -2539,13 +2804,8 @@ async function openEditor(row, config) {
           originalText
         );
 
-        if (cancelButton) {
-          cancelButton.disabled = false;
-        }
-
-        if (closeButton) {
-          closeButton.disabled = false;
-        }
+        cancelButton.disabled = false;
+        closeButton.disabled = false;
       }
     }
   });
