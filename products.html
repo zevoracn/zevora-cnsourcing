@@ -1,32 +1,45 @@
-```html
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F5EE">
   <meta name="description" content="Explore outdoor products sourced through ZEVORA's China supplier network.">
+
   <title>Outdoor Products | ZEVORA China Sourcing</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
 
   <link rel="stylesheet" href="assets/css/site.css">
   <script type="module" src="assets/js/site.js"></script>
 </head>
 
 <body>
+
+  <!-- HEADER -->
   <header class="site-header">
     <div class="header-inner wrap">
+
       <a class="brand" href="index.html" aria-label="ZEVORA home">
         <span class="brand-mark">Z</span>
+
         <span class="brand-word">
           <strong>ZEVORA</strong>
           <small>CHINA SOURCING</small>
         </span>
       </a>
 
-      <button class="menu-btn" type="button" aria-label="Open navigation" aria-expanded="false">
+      <button
+        class="menu-btn"
+        type="button"
+        aria-label="Open navigation"
+        aria-expanded="false">
         ☰
       </button>
 
@@ -35,13 +48,21 @@
         <a class="active" href="products.html">Products</a>
         <a href="index.html#services">Our Services</a>
         <a href="index.html#about">About</a>
-        <a class="nav-cta" href="index.html#contact">Send an inquiry ↗</a>
+        <a class="nav-cta" href="index.html#contact">
+          Send an inquiry ↗
+        </a>
       </nav>
+
     </div>
   </header>
 
+
+  <!-- MAIN CONTENT -->
   <main>
+
+    <!-- CATALOGUE HERO -->
     <section class="catalog-hero">
+
       <div
         class="catalog-hero-photo"
         role="img"
@@ -49,20 +70,29 @@
       </div>
 
       <div class="catalog-hero-content wrap">
+
         <span class="eyebrow">OUR PRODUCTS</span>
+
         <h1>Outdoor Products</h1>
+
         <p>
           Explore our range of outdoor products for camping, hiking,
           travel, and everyday outdoor living.
         </p>
+
       </div>
     </section>
 
+
+    <!-- PRODUCT CATALOGUE -->
     <section class="catalog-section wrap">
 
+      <!-- SEARCH AND CATEGORY FILTER -->
       <div class="catalog-toolbar">
+
         <label class="search-field">
           <span aria-hidden="true">⌕</span>
+
           <input
             id="product-search"
             type="search"
@@ -72,60 +102,76 @@
 
         <label class="category-field">
           <span class="sr-only">Filter by category</span>
+
           <select id="category-filter">
             <option value="">All Categories</option>
           </select>
         </label>
+
       </div>
 
+
+      <!-- LOADING STATUS -->
       <div
         class="catalog-status"
         id="catalog-status"
         role="status"
         aria-live="polite">
-        Explore our published outdoor products.
+        Loading products...
       </div>
 
-      <div class="product-grid" id="product-grid" aria-live="polite">
 
-        <!-- Product 1: Multi-Function Hiking Altimeter -->
-        <article class="product-card">
-          <a
-            class="product-card-link"
-            href="product.html?id=073c7bbd-381f-4bd8-ae53-6cc061f559d2"
-            aria-label="View Multi-Function Hiking Altimeter">
+      <!--
+        PRODUCT GRID
 
-            <div class="product-image">
-              <img
-                src="https://hgsaxmzwpqgashdjxjjy.supabase.co/storage/v1/object/public/product-images/products/2dd15e73-f9f4-4cdd-afbd-aa2cd66fb7a2/6fa815de-56e7-44d4-8380-2f3954dac504-Electronic-Altimeter--01.jpg"
-                alt="Multi-Function Hiking Altimeter"
-                loading="lazy">
-            </div>
+        Intentionally empty.
+        Products are loaded dynamically from Supabase
+        by assets/js/site.js.
 
-            <div class="product-card-copy">
-              <span class="product-card-category">
-                Outdoor Tools &amp; Equipment
-              </span>
+        Do not add static product cards here.
+      -->
+      <div
+        class="product-grid"
+        id="product-grid"
+        aria-live="polite"
+        aria-busy="true">
+      </div>
 
-              <h2>Multi-Function Hiking Altimeter</h2>
+    </section>
 
-              <p>
-                A multifunctional outdoor device featuring an altimeter,
-                barometer, compass, thermometer and hygrometer.
-              </p>
+  </main>
 
-              <span class="product-card-link-label">
-                View product ↗
-              </span>
-            </div>
-          </a>
-        </article>
 
-        <!-- Product 2: Hiking Backpack -->
-        <article class="product-card">
-          <a
-            class="product-card-link"
-            href="product.html?id=73b59b35-ff4c-4eff-a9a0-55981e6275a7"
-            aria-label="View Hiking Backpack">
+  <!-- FOOTER -->
+  <footer class="site-footer">
 
-            <div
+    <div class="footer-inner wrap">
+
+      <a class="brand brand-light" href="index.html" aria-label="ZEVORA home">
+
+        <span class="brand-mark">Z</span>
+
+        <span class="brand-word">
+          <strong>ZEVORA</strong>
+          <small>CHINA SOURCING</small>
+        </span>
+
+      </a>
+
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <a href="index.html">Home</a>
+        <a href="products.html">Products</a>
+        <a href="index.html#services">Services</a>
+        <a href="index.html#contact">Contact</a>
+      </nav>
+
+      <small>
+        © <span id="year"></span> ZEVORA China Sourcing. All rights reserved.
+      </small>
+
+    </div>
+
+  </footer>
+
+</body>
+</html>
