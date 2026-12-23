@@ -1,2 +1,147 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZEVORA Admin</title><link rel="stylesheet" href="../assets/css/site.css"><link rel="stylesheet" href="admin.css"><script type="module" src="admin.js"></script></head><body class="admin-body"><div id="login-panel" class="login-card"><a class="logo" href="../index.html"><span class="logo-mark">Z</span><span><b>ZEVORA</b><small>BUSINESS MANAGEMENT</small></span></a><h1>Welcome back.</h1><p>Sign in to your sourcing workspace.</p><form id="login-form"><label>Email<input name="email" type="email" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button class="btn btn-orange">Sign in</button><p id="login-message" class="form-message"></p></form></div>
-<div id="app" class="admin-app" hidden><aside class="sidebar"><a class="logo" href="#"><span class="logo-mark">Z</span><span><b>ZEVORA</b><small>OPERATIONS</small></span></a><div class="side-label">WORKSPACE</div><nav id="side-nav"><button data-view="dashboard" class="active">◫ &nbsp; Dashboard</button><button data-view="customers">◎ &nbsp; Customers</button><button data-view="customer_inquiries">✉ &nbsp; Inquiries</button><button data-view="products">▦ &nbsp; Products</button><button data-view="suppliers">▤ &nbsp; Suppliers</button><button data-view="supplier_products">▧ &nbsp; Supplier Products</button><button data-view="quotations">＄ &nbsp; Quotations</button><button data-view="quotation_items">≡ &nbsp; Quote Items</button><button data-view="orders">⇄ &nbsp; Orders</button></nav><button id="sign-out" class="signout">Sign out ↗</button></aside><main class="admin-main"><header class="admin-top"><div><small>YOUR WORKSPACE</small><h1 id="view-title">Dashboard</h1></div><span id="user-email"></span></header><section id="view-content"></section></main></div></body></html>
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+
+  <title>ZEVORA Admin</title>
+
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="admin.css">
+
+  <script type="module" src="admin.js"></script>
+</head>
+
+<body class="admin-body">
+
+  <!-- LOGIN PANEL -->
+  <div id="login-panel" class="login-card">
+
+    <a class="logo" href="../index.html">
+      <span class="logo-mark">Z</span>
+      <span>
+        <b>ZEVORA</b>
+        <small>BUSINESS MANAGEMENT</small>
+      </span>
+    </a>
+
+    <h1>Welcome back.</h1>
+    <p>Sign in to your sourcing workspace.</p>
+
+    <form id="login-form">
+
+      <label>
+        Email
+        <input
+          name="email"
+          type="email"
+          required
+          autocomplete="username"
+        >
+      </label>
+
+      <label>
+        Password
+        <input
+          name="password"
+          type="password"
+          required
+          autocomplete="current-password"
+        >
+      </label>
+
+      <button class="btn btn-orange">
+        Sign in
+      </button>
+
+      <p id="login-message" class="form-message"></p>
+
+    </form>
+  </div>
+
+
+  <!-- ADMIN APPLICATION -->
+  <div id="app" class="admin-app" hidden>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+      <a class="logo" href="#">
+        <span class="logo-mark">Z</span>
+        <span>
+          <b>ZEVORA</b>
+          <small>OPERATIONS</small>
+        </span>
+      </a>
+
+      <div class="side-label">WORKSPACE</div>
+
+      <nav id="side-nav">
+
+        <button data-view="dashboard" class="active">
+          ◫ &nbsp; Dashboard
+        </button>
+
+        <button data-view="customers">
+          ◎ &nbsp; Customers
+        </button>
+
+        <button data-view="customer_inquiries">
+          ✉ &nbsp; Inquiries
+        </button>
+
+        <button data-view="products">
+          ▦ &nbsp; Products
+        </button>
+
+        <button data-view="suppliers">
+          ▤ &nbsp; Suppliers
+        </button>
+
+        <button data-view="supplier_products">
+          ▧ &nbsp; Supplier Products
+        </button>
+
+        <button data-view="quotations">
+          ＄ &nbsp; Quotations
+        </button>
+
+        <button data-view="quotation_items">
+          ≡ &nbsp; Quote Items
+        </button>
+
+        <!-- Orders removed -->
+
+      </nav>
+
+      <button id="sign-out" class="signout">
+        Sign out ↗
+      </button>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+    <main class="admin-main">
+
+      <header class="admin-top">
+
+        <div>
+          <small>YOUR WORKSPACE</small>
+          <h1 id="view-title">Dashboard</h1>
+        </div>
+
+        <span id="user-email"></span>
+
+      </header>
+
+      <section id="view-content"></section>
+
+    </main>
+
+  </div>
+
+</body>
+</html>
+```
