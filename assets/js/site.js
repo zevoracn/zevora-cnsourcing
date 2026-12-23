@@ -252,7 +252,7 @@ async function initProductDetail() {
   <span class="detail-category">${escapeHTML(product.category || "OUTDOOR PRODUCT")}</span>
   <span class="detail-product-code">Product ID: ${escapeHTML(product.product_code || "—")}</span>
   <h1>${escapeHTML(product.name)}</h1>
-          ${safeText(product.description) ? `<p class="detail-description">${escapeHTML(product.description)}</p>` : ""}
+          ${""}
           <div class="detail-accent"></div>
           <div class="detail-information" tabindex="0" role="region" aria-label="Product information; scroll to read all details">
             ${renderInfoBlock("Materials", product.materials, "✳")}
