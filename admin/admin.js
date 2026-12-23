@@ -2198,12 +2198,6 @@ function setupProductImageManager(modal, row) {
    20B. DOCUMENT EXPORT (EXCEL + PDF)
 ======================================== */
 
-const DOCUMENT_TYPES = {
-  PI: {
-    type: "INV",
-    title: "Proforma Invoice",
-    prefix: "INV"
-  },
   CI: {
     type: "INV",
     title: "Commercial Invoice",
