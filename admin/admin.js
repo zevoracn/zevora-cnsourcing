@@ -4,10 +4,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
    1. SUPABASE CONFIGURATION
 ======================================== */
 
-const URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
+const SUPABASE_URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
 const KEY = "sb_publishable_XXp5EIXArnFAiQESZ42xxg__1XnfHc0";
 
-const sb = createClient(URL, KEY);
+const sb = createClient(SUPABASE_URL, KEY);
 const $ = selector => document.querySelector(selector);
 
 const STORAGE_BUCKET = "product-images";
@@ -902,7 +902,7 @@ async function boot() {
   if (loginPanel) loginPanel.hidden = false;
 
   if (
-    !URL ||
+    !SUPABASE_URL ||
     !KEY ||
     KEY === "YOUR_SUPABASE_PUBLISHABLE_KEY"
   ) {
@@ -2018,7 +2018,7 @@ function setupProductImageManager(modal, row) {
       if (duplicate) continue;
 
       imageItems.push({
-        url: URL.createObjectURL(file),
+        url: window.URL.createObjectURL(file),
         file,
         local: true
       });
@@ -2088,7 +2088,7 @@ function setupProductImageManager(modal, row) {
       const item = imageItems[i];
 
       if (item?.local) {
-        URL.revokeObjectURL(item.url);
+        window.URL.revokeObjectURL(item.url);
       }
 
       imageItems.splice(i, 1);
@@ -2124,7 +2124,7 @@ function setupProductImageManager(modal, row) {
       imageItems = imageItems.map(item => {
         if (!item.local) return item;
 
-        URL.revokeObjectURL(item.url);
+        window.URL.revokeObjectURL(item.url);
 
         return {
           url: uploadedUrls[uploadIndex++],
@@ -2142,7 +2142,7 @@ function setupProductImageManager(modal, row) {
     cleanup() {
       imageItems.forEach(item => {
         if (item.local) {
-          URL.revokeObjectURL(item.url);
+          window.URL.revokeObjectURL(item.url);
         }
       });
     }
