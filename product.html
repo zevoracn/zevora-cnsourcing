@@ -305,7 +305,7 @@
 
     .zv-detail .detail-copy h1 {
   flex: 0 0 auto;
-  margin: 11px 0 5px;
+  margin: 11px 0 0px;
   color: var(--green);
   font: 800 clamp(23px, 2.8vw, 35px)/1.2 "Manrope", sans-serif;
   letter-spacing: -.035em;
@@ -313,13 +313,14 @@
     }
 
     .zv-detail .detail-description {
-      flex: 0 0 auto;
-      margin: 0;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.8;
-      white-space: pre-line;
-    }
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: normal;
+}
 
     .zv-detail .detail-accent {
       flex: 0 0 auto;
