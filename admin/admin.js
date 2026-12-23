@@ -1467,6 +1467,7 @@ async function renderTable(area, tableName) {
   }
 }
 
+
 /* ========================================
    16. DRAW TABLE ROWS
 ======================================== */
@@ -1479,20 +1480,15 @@ function drawRows(config, rows) {
   if (!rows || !rows.length) {
     target.innerHTML = `
       <div class="zevora-empty-state">
-
         <div style="font-size:26px;margin-bottom:8px">
           ◇
         </div>
-
         <strong>No records found</strong>
-
         <p style="font-size:12px;margin:7px 0 0">
           Click the button above to create your first record.
         </p>
-
       </div>
     `;
-
     return;
   }
 
@@ -1514,7 +1510,11 @@ function drawRows(config, rows) {
 
       if (key === "created_at" && value) {
         value = dateValue(value);
-      } else if (value === null || value === undefined || value === "") {
+      } else if (
+        value === null ||
+        value === undefined ||
+        value === ""
+      ) {
         value = "—";
       } else if (typeof value === "boolean") {
         value = value ? "Yes" : "No";
@@ -1531,33 +1531,32 @@ function drawRows(config, rows) {
 
     return `
       <tr>
-
         ${cells}
 
         <td>
           <div class="zevora-row-actions">
 
             ${
-  current === "documents"
-    ? `
-      <button
-        type="button"
-        class="z-btn z-btn-edit"
-        data-export-excel="${esc(String(row.id))}"
-      >
-        ↓ Excel
-      </button>
+              current === "documents"
+                ? `
+                  <button
+                    type="button"
+                    class="z-btn z-btn-edit"
+                    data-export-excel="${esc(String(row.id))}"
+                  >
+                    ↓ Excel
+                  </button>
 
-      <button
-        type="button"
-        class="z-btn z-btn-edit"
-        data-export-pdf="${esc(String(row.id))}"
-      >
-        ↓ PDF
-      </button>
-    `
-    : ""
-}
+                  <button
+                    type="button"
+                    class="z-btn z-btn-edit"
+                    data-export-pdf="${esc(String(row.id))}"
+                  >
+                    ↓ PDF
+                  </button>
+                `
+                : ""
+            }
 
             <button
               type="button"
@@ -1569,16 +1568,13 @@ function drawRows(config, rows) {
 
           </div>
         </td>
-
       </tr>
     `;
   }).join("");
 
   target.innerHTML = `
     <div class="zevora-table-wrap">
-
       <table class="zevora-table">
-
         <thead>
           <tr>
             ${tableHead}
@@ -1589,12 +1585,11 @@ function drawRows(config, rows) {
         <tbody>
           ${tableBody}
         </tbody>
-
       </table>
-
     </div>
   `;
 
+  // EDIT
   target.querySelectorAll("[data-edit]").forEach(button => {
     button.addEventListener("click", () => {
       const row = rows.find(
@@ -1607,6 +1602,7 @@ function drawRows(config, rows) {
     });
   });
 
+  // DELETE
   target.querySelectorAll("[data-delete]").forEach(button => {
     button.addEventListener("click", () => {
       const row = rows.find(
@@ -1619,13 +1615,19 @@ function drawRows(config, rows) {
     });
   });
 
-    target.querySelectorAll("[data-export-excel]").forEach(button => {
+  // EXPORT EXCEL
+  target.querySelectorAll("[data-export-excel]").forEach(button => {
     button.addEventListener("click", async () => {
       const row = rows.find(
         item => String(item.id) === button.dataset.exportExcel
       );
 
       if (!row) return;
+
+      if (typeof exportDocumentExcel !== "function") {
+        showError("Excel export function is not available.");
+        return;
+      }
 
       try {
         button.disabled = true;
@@ -1644,6 +1646,7 @@ function drawRows(config, rows) {
     });
   });
 
+  // EXPORT PDF
   target.querySelectorAll("[data-export-pdf]").forEach(button => {
     button.addEventListener("click", () => {
       const row = rows.find(
@@ -1652,39 +1655,17 @@ function drawRows(config, rows) {
 
       if (!row) return;
 
-      try {
-        exportDocumentPDF(row);
-      } catch (error) {
-        console.error("PDF export error:", error);
-        showError(error.message || "Unable to export PDF.");
-      }
-    });
-  });
-
-      if (!row) return;
-
-      if (typeof exportDocumentExcel !== "function") {
-        alert("Excel export function is not available.");
+      if (typeof exportDocumentPDF !== "function") {
+        showError("PDF export function is not available.");
         return;
       }
 
       try {
-        button.disabled = true;
-        button.textContent = "Exporting...";
-
-        await exportDocumentExcel(row);
+        exportDocumentPDF(row);
 
       } catch (error) {
-        console.error("Document export error:", error);
-
-        alert(
-          error.message ||
-          "Unable to export this document."
-        );
-
-      } finally {
-        button.disabled = false;
-        button.textContent = "↓ Excel";
+        console.error("PDF export error:", error);
+        showError(error.message || "Unable to export PDF.");
       }
     });
   });
@@ -1694,36 +1675,6 @@ function drawRows(config, rows) {
    17. FOREIGN KEY DROPDOWNS
 ======================================== */
 
-async function loadCustomers() {
-  const { data, error } = await sb
-    .from("customers")
-    .select("id,name,email")
-    .order("name", {
-      ascending: true
-    });
-
-  if (error) {
-    console.error("Load customers error:", error);
-    throw error;
-  }
-
-  return data || [];
-}
-
-async function loadForeignOptions(type) {
-  if (type === "customer_select") {
-    const rows = await loadCustomers();
-
-    return rows.map(row => ({
-      id: row.id,
-      label:
-        `${row.name || "Unnamed customer"}` +
-        `${row.email ? " — " + row.email : ""}`
-    }));
-  }
-
-  return [];
-}
 
 /* ========================================
    18. FORM FIELD GENERATOR
