@@ -128,59 +128,61 @@ const tables = {
   },
 
     documents: {
-    title: "Documents",
-    cols: [
-      "document_no",
-      "document_title",
-      "customer_name",
-      "document_date",
-      "currency",
-      "total",
-      "status"
+  title: "Documents",
+
+  cols: [
+    "document_no",
+    "document_title",
+    "customer_name",
+    "document_date",
+    "currency",
+    "total",
+    "status"
+  ],
+
+  labels: {
+    document_no: "Document No.",
+    document_title: "Document",
+    customer_name: "Customer",
+    document_date: "Date",
+    currency: "Currency",
+    total: "Total",
+    status: "Status"
+  },
+
+  fields: [
+    ["document_type", "Document Type", "select", 1,
+      ["QUO", "PI", "CI", "PL"]
     ],
-    labels: {
-      document_no: "Document No.",
-      document_title: "Document",
-      customer_name: "Customer",
-      document_date: "Date",
-      currency: "Currency",
-      total: "Total",
-      status: "Status"
-    },
-    fields: []
-  }
-      ["document_type", "Document Type", "select", 1,
-        ["QUO", "PI", "CI", "PL"]
-      ],
-      ["customer_id", "Customer", "customer_select"],
-      ["customer_name", "Buyer / Customer Name", "text", 1],
-      ["document_date", "Document Date", "date", 1],
-      ["valid_until", "Valid Until", "date"],
-      ["due_date", "Due Date", "date"],
-      ["currency", "Currency", "select", 1,
-        ["USD", "EUR", "GBP", "AUD", "CAD", "CNY"]
-      ],
-      ["status", "Status", "select", 1,
-        ["Draft", "Sent", "Confirmed", "Paid", "Cancelled"]
-      ],
-      ["subtotal", "Subtotal", "number"],
-      ["discount", "Discount", "number"],
-      ["shipping", "Shipping", "number"],
-      ["other_charges", "Other Charges", "number"],
-      ["total", "Total", "number"],
-      ["payment_terms", "Payment Terms", "textarea"],
-      ["incoterms", "Incoterms", "text"],
-      ["port_of_loading", "Port of Loading", "text"],
-      ["destination", "Destination", "text"],
-      ["seller_info", "Seller Information (JSON)", "json"],
-      ["buyer_info", "Buyer Information (JSON)", "json"],
-      ["shipping_info", "Shipping Information (JSON)", "json"],
-      ["items", "Product Items (JSON)", "json"],
-      ["extra_data", "Additional Information (JSON)", "json"],
-      ["remarks", "Remarks", "textarea"]
-    ]
-  }
-};
+    ["document_title", "Document Title", "text", 1],
+    ["customer_id", "Customer", "customer_select"],
+    ["customer_name", "Buyer / Customer Name", "text", 1],
+    ["document_date", "Document Date", "date", 1],
+    ["valid_until", "Valid Until", "date"],
+    ["due_date", "Due Date", "date"],
+    ["currency", "Currency", "select", 1,
+      ["USD", "EUR", "GBP", "AUD", "CAD", "CNY"]
+    ],
+    ["status", "Status", "select", 1,
+      ["Draft", "Sent", "Confirmed", "Paid", "Cancelled"]
+    ],
+    ["subtotal", "Subtotal", "number"],
+    ["discount", "Discount", "number"],
+    ["shipping", "Shipping", "number"],
+    ["other_charges", "Other Charges", "number"],
+    ["total", "Total", "number"],
+    ["payment_terms", "Payment Terms", "textarea"],
+    ["incoterms", "Incoterms", "text"],
+    ["port_of_loading", "Port of Loading", "text"],
+    ["destination", "Destination", "text"],
+    ["seller_info", "Seller Information (JSON)", "json"],
+    ["buyer_info", "Buyer Information (JSON)", "json"],
+    ["shipping_info", "Shipping Information (JSON)", "json"],
+    ["items", "Product Items (JSON)", "json"],
+    ["extra_data", "Additional Information (JSON)", "json"],
+    ["remarks", "Remarks", "textarea"]
+  ]
+},
 
 /* ========================================
    3. GLOBAL STATE
