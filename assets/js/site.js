@@ -207,7 +207,8 @@ async function initProductDetail() {
   const productId = new URLSearchParams(window.location.search).get("id");
   if (!productId) {
     root.innerHTML = `<div class="catalog-empty catalog-error"><strong>Product not found.</strong><span>The product link is missing its ID.</span><a class="text-link" href="products.html">Browse all products ↗</a></div>`;
-    return;
+    root.classList.add("is-loaded");
+     return;
   }
 
   try {
