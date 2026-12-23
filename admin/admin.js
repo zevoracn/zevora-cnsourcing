@@ -2193,331 +2193,334 @@ function setupProductImageManager(modal, row) {
   };
 }
 
-/* ========================================
-   20B. EXCEL EXPORT
-======================================== */
 
 /* ========================================
-   20B. DOCUMENT EXPORT
-   EXCEL + PDF
+   20B. DOCUMENT EXPORT (EXCEL + PDF)
 ======================================== */
+
+const DOCUMENT_TYPES = {
+  PI: {
+    type: "INV",
+    title: "Proforma Invoice",
+    prefix: "INV"
+  },
+  CI: {
+    type: "INV",
+    title: "Commercial Invoice",
+    prefix: "INV"
+  },
+  PL: {
+    type: "PL",
+    title: "Packing List",
+    prefix: "PL"
+  },
+  QUO: {
+    type: "QUO",
+    title: "Quotation",
+    prefix: "QUO"
+  },
+  CT: {
+    type: "CT",
+    title: "Sales Contract",
+    prefix: "CT"
+  }
+};
 
 function getDocumentTitle(row) {
-  if (row.document_title) return row.document_title;
+  if (row?.document_title) {
+    return row.document_title;
+  }
 
-  const type = String(row.document_type || "").toUpperCase();
+  const type = String(row?.document_type || "").toUpperCase();
 
   const titles = {
     PI: "Proforma Invoice",
     CI: "Commercial Invoice",
-    INV: "Invoice",
+    INV: "Proforma Invoice",
     PL: "Packing List",
     QUO: "Quotation",
     CT: "Sales Contract"
   };
 
-  return titles[type] || "Business Document";
+  return titles[type] || "Document";
 }
 
 function getDocumentItems(row) {
-  return Array.isArray(row.items) ? row.items : [];
+  if (Array.isArray(row?.items)) {
+    return row.items;
+  }
+
+  return [];
 }
 
 function getDocumentItemRows(row) {
-  return getDocumentItems(row).map((item, index) => ({
-    No: index + 1,
-    "Product Name": item.name || item.product_name || "",
-    Description: item.description || "",
-    Specification: item.specification || "",
-    Quantity: Number(item.quantity || 0),
-    Unit: item.unit || "PCS",
-    "Unit Price": Number(item.unit_price || 0),
-    Amount: Number(
-      item.amount ??
-      Number(item.quantity || 0) * Number(item.unit_price || 0)
-    )
-  }));
-}
+  return getDocumentItems(row).map((item, index) => {
+    const quantity = Number(item.quantity ?? item.qty ?? 0);
+    const unitPrice = Number(item.unit_price ?? item.price ?? 0);
 
-function getDocumentFilename(row, extension) {
-  const base = row.document_no ||
-    `${row.document_type || "ZEVORA"}-${row.document_date || ""}`;
-
-  return base.replace(/[^a-zA-Z0-9_-]/g, "_") + extension;
+    return {
+      No: index + 1,
+      Description: item.description || item.name || "",
+      Specification: item.specification || "",
+      Quantity: quantity,
+      Unit: item.unit || "",
+      "Unit Price": unitPrice,
+      Amount: quantity * unitPrice
+    };
+  });
 }
 
 async function loadExcelLibrary() {
-  if (window.XLSX) return;
+  if (window.XLSX) return window.XLSX;
 
-  await new Promise((resolve, reject) => {
+  if (window.__zevoraExcelLoading) {
+    await window.__zevoraExcelLoading;
+    return window.XLSX;
+  }
+
+  window.__zevoraExcelLoading = new Promise((resolve, reject) => {
     const script = document.createElement("script");
 
     script.src =
       "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 
     script.onload = resolve;
-    script.onerror = () => reject(
-      new Error("Unable to load Excel export library.")
-    );
+    script.onerror = () => {
+      reject(new Error("Unable to load Excel export library."));
+    };
 
     document.head.appendChild(script);
   });
+
+  try {
+    await window.__zevoraExcelLoading;
+
+    if (!window.XLSX) {
+      throw new Error("Excel library is unavailable.");
+    }
+
+    return window.XLSX;
+
+  } finally {
+    window.__zevoraExcelLoading = null;
+  }
 }
 
 async function exportDocumentExcel(row) {
-  await loadExcelLibrary();
+  if (!row) {
+    showError("Document data is missing.");
+    return;
+  }
 
-  const seller = row.seller_info || {};
-  const buyer = row.buyer_info || {};
-  const shippingInfo = row.shipping_info || {};
-  const extra = row.extra_data || {};
+  try {
+    const XLSX = await loadExcelLibrary();
 
-  const infoRows = [
-    ["Document", getDocumentTitle(row)],
-    ["Document No.", row.document_no || ""],
-    ["Document Type", row.document_type || ""],
-    ["Document Date", row.document_date || ""],
-    ["Valid Until", row.valid_until || ""],
-    ["Due Date", row.due_date || ""],
-    ["Currency", row.currency || "USD"],
-    ["Status", row.status || "Draft"],
-    [],
-    ["Seller Information", ""],
-    ...Object.entries(seller),
-    [],
-    ["Buyer Information", ""],
-    ...Object.entries(buyer),
-    [],
-    ["Shipping Information", ""],
-    ...Object.entries(shippingInfo),
-    [],
-    ["Port of Loading", row.port_of_loading || ""],
-    ["Destination", row.destination || ""],
-    ["Incoterms", row.incoterms || ""],
-    ["Payment Terms", row.payment_terms || ""],
-    [],
-    ["Subtotal", Number(row.subtotal || 0)],
-    ["Discount", Number(row.discount || 0)],
-    ["Shipping", Number(row.shipping || 0)],
-    ["Other Charges", Number(row.other_charges || 0)],
-    ["Total", Number(row.total || 0)],
-    [],
-    ["Additional Information", ""],
-    ...Object.entries(extra),
-    [],
-    ["Remarks", row.remarks || ""]
-  ];
+    const items = getDocumentItemRows(row);
 
-  const workbook = XLSX.utils.book_new();
+    const documentData = [
+      ["Document Title", getDocumentTitle(row)],
+      ["Document Number", row.document_no || ""],
+      ["Document Type", row.document_type || ""],
+      ["Customer", row.customer_name || ""],
+      ["Document Date", row.document_date || ""],
+      ["Valid Until", row.valid_until || ""],
+      ["Currency", row.currency || "USD"],
+      ["Status", row.status || "Draft"],
+      ["Subtotal", Number(row.subtotal || 0)],
+      ["Discount", Number(row.discount || 0)],
+      ["Shipping", Number(row.shipping || 0)],
+      ["Other Charges", Number(row.other_charges || 0)],
+      ["Total", Number(row.total || 0)],
+      ["Terms", row.terms || ""],
+      ["Remarks", row.remarks || ""]
+    ];
 
-  const infoSheet = XLSX.utils.aoa_to_sheet(infoRows);
-  const itemsSheet = XLSX.utils.json_to_sheet(
-    getDocumentItemRows(row)
-  );
+    const workbook = XLSX.utils.book_new();
 
-  infoSheet["!cols"] = [
-    { wch: 28 },
-    { wch: 48 }
-  ];
+    const documentSheet = XLSX.utils.aoa_to_sheet(documentData);
 
-  itemsSheet["!cols"] = [
-    { wch: 8 },
-    { wch: 28 },
-    { wch: 38 },
-    { wch: 28 },
-    { wch: 12 },
-    { wch: 12 },
-    { wch: 16 },
-    { wch: 16 }
-  ];
+    documentSheet["!cols"] = [
+      { wch: 24 },
+      { wch: 38 }
+    ];
 
-  XLSX.utils.book_append_sheet(
-    workbook,
-    infoSheet,
-    "Document"
-  );
+    XLSX.utils.book_append_sheet(
+      workbook,
+      documentSheet,
+      "Document"
+    );
 
-  XLSX.utils.book_append_sheet(
-    workbook,
-    itemsSheet,
-    "Items"
-  );
+    const itemSheet = XLSX.utils.json_to_sheet(items.length ? items : [
+      {
+        No: "",
+        Description: "",
+        Specification: "",
+        Quantity: "",
+        Unit: "",
+        "Unit Price": "",
+        Amount: ""
+      }
+    ]);
 
-  XLSX.writeFile(
-    workbook,
-    getDocumentFilename(row, ".xlsx")
-  );
+    itemSheet["!cols"] = [
+      { wch: 8 },
+      { wch: 35 },
+      { wch: 25 },
+      { wch: 12 },
+      { wch: 12 },
+      { wch: 16 },
+      { wch: 16 }
+    ];
+
+    XLSX.utils.book_append_sheet(
+      workbook,
+      itemSheet,
+      "Items"
+    );
+
+    const safeNumber = String(row.document_no || "Document")
+      .replace(/[^a-zA-Z0-9_-]/g, "_");
+
+    XLSX.writeFile(
+      workbook,
+      `${safeNumber}.xlsx`
+    );
+
+  } catch (error) {
+    console.error("Excel export failed:", error);
+
+    showError(
+      error.message || "Unable to export Excel file."
+    );
+  }
 }
 
 function exportDocumentPDF(row) {
-  const seller = row.seller_info || {};
-  const buyer = row.buyer_info || {};
-  const shippingInfo = row.shipping_info || {};
-  const extra = row.extra_data || {};
+  if (!row) {
+    showError("Document data is missing.");
+    return;
+  }
+
   const items = getDocumentItemRows(row);
 
-  const objectRows = object => Object.entries(object)
-    .map(([key, value]) => `
-      <tr>
-        <th>${esc(fieldLabel(key))}</th>
-        <td>${esc(format(value))}</td>
-      </tr>
-    `).join("");
+  const escapeHTML = value => esc(value);
 
-  const itemRows = items.map(item => `
+  const itemHTML = items.map(item => `
     <tr>
-      <td>${esc(item.No)}</td>
-      <td>${esc(item["Product Name"])}</td>
-      <td>${esc(item.Description)}</td>
-      <td>${esc(item.Specification)}</td>
-      <td>${esc(item.Quantity)}</td>
-      <td>${esc(item.Unit)}</td>
-      <td>${esc(item["Unit Price"])}</td>
-      <td>${esc(item.Amount)}</td>
+      <td>${escapeHTML(item.No)}</td>
+      <td>${escapeHTML(item.Description)}</td>
+      <td>${escapeHTML(item.Specification)}</td>
+      <td>${escapeHTML(item.Quantity)}</td>
+      <td>${escapeHTML(item.Unit)}</td>
+      <td>${escapeHTML(item["Unit Price"])}</td>
+      <td>${escapeHTML(item.Amount)}</td>
     </tr>
   `).join("");
 
   const printWindow = window.open("", "_blank");
 
   if (!printWindow) {
-    throw new Error(
-      "The PDF window was blocked. Please allow pop-ups and try again."
-    );
+    showError("Please allow pop-ups to export the PDF.");
+    return;
   }
-
-  printWindow.document.open();
 
   printWindow.document.write(`
     <!doctype html>
-    <html>
+    <html lang="en">
     <head>
       <meta charset="utf-8">
-      <title>${esc(getDocumentFilename(row, ""))}</title>
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>${escapeHTML(getDocumentTitle(row))}</title>
 
       <style>
-        @page {
-          size: A4 landscape;
-          margin: 14mm;
-        }
-
         * {
           box-sizing: border-box;
         }
 
         body {
           margin: 0;
+          padding: 35px;
           color: #263b30;
           font-family: Arial, sans-serif;
-          font-size: 11px;
+          font-size: 12px;
         }
 
         h1 {
           margin: 0 0 8px;
-          color: #315d46;
+          color: #294535;
           font-size: 25px;
         }
 
-        h2 {
-          margin: 20px 0 8px;
-          color: #315d46;
-          font-size: 14px;
-        }
-
-        .document-no {
-          color: #65776b;
-          margin-bottom: 20px;
+        .document-number {
+          margin-bottom: 25px;
+          color: #718078;
         }
 
         table {
           width: 100%;
           border-collapse: collapse;
-          margin-bottom: 14px;
+          margin-top: 18px;
         }
 
         th, td {
-          padding: 7px;
-          border: 1px solid #dce5dd;
+          padding: 10px 8px;
+          border: 1px solid #dce5de;
           text-align: left;
           vertical-align: top;
-          overflow-wrap: anywhere;
         }
 
         th {
-          background: #f0f5f0;
+          background: #edf4ee;
         }
 
-        .meta th {
-          width: 20%;
+        .summary {
+          width: 340px;
+          margin: 25px 0 0 auto;
         }
 
-        .items {
-          font-size: 9px;
+        .summary div {
+          display: flex;
+          justify-content: space-between;
+          gap: 20px;
+          padding: 7px 0;
+          border-bottom: 1px solid #e5ece6;
         }
 
-        .totals {
-          width: 42%;
-          margin-left: auto;
+        .summary .total {
+          color: #294535;
+          font-size: 16px;
+          font-weight: bold;
         }
 
-        .remarks {
+        .notes {
+          margin-top: 30px;
+          line-height: 1.7;
           white-space: pre-wrap;
         }
 
-        .print-note {
-          margin-top: 24px;
-          color: #819087;
-          font-size: 9px;
-        }
-
-        @media screen {
+        @media print {
           body {
-            padding: 24px;
+            padding: 15px;
           }
         }
       </style>
     </head>
 
     <body>
+      <h1>${escapeHTML(getDocumentTitle(row))}</h1>
 
-      <h1>${esc(getDocumentTitle(row))}</h1>
-
-      <div class="document-no">
-        Document No.: <strong>${esc(row.document_no || "—")}</strong>
+      <div class="document-number">
+        Document No.: ${escapeHTML(row.document_no || "—")}
       </div>
 
-      <table class="meta">
-        <tr>
-          <th>Customer</th>
-          <td>${esc(row.customer_name || buyer.name || "—")}</td>
-          <th>Date</th>
-          <td>${esc(row.document_date || "—")}</td>
-        </tr>
-        <tr>
-          <th>Currency</th>
-          <td>${esc(row.currency || "USD")}</td>
-          <th>Status</th>
-          <td>${esc(row.status || "Draft")}</td>
-        </tr>
-        <tr>
-          <th>Valid Until</th>
-          <td>${esc(row.valid_until || "—")}</td>
-          <th>Due Date</th>
-          <td>${esc(row.due_date || "—")}</td>
-        </tr>
-      </table>
+      <p><strong>Customer:</strong> ${escapeHTML(row.customer_name || "—")}</p>
+      <p><strong>Date:</strong> ${escapeHTML(row.document_date || "—")}</p>
+      <p><strong>Currency:</strong> ${escapeHTML(row.currency || "USD")}</p>
 
-      <h2>Seller Information</h2>
-      <table>${objectRows(seller) || "<tr><td>—</td></tr>"}</table>
-
-      <h2>Buyer Information</h2>
-      <table>${objectRows(buyer) || "<tr><td>—</td></tr>"}</table>
-
-      <h2>Product Items</h2>
-      <table class="items">
+      <table>
         <thead>
           <tr>
             <th>No.</th>
-            <th>Product</th>
             <th>Description</th>
             <th>Specification</th>
             <th>Qty</th>
@@ -2526,136 +2529,65 @@ function exportDocumentPDF(row) {
             <th>Amount</th>
           </tr>
         </thead>
+
         <tbody>
-          ${itemRows || '<tr><td colspan="8">No items</td></tr>'}
+          ${itemHTML || `
+            <tr>
+              <td colspan="7">No items</td>
+            </tr>
+          `}
         </tbody>
       </table>
 
-      <table class="totals">
-        <tr><th>Subtotal</th><td>${esc(row.subtotal || 0)} ${esc(row.currency || "USD")}</td></tr>
-        <tr><th>Discount</th><td>${esc(row.discount || 0)}</td></tr>
-        <tr><th>Shipping</th><td>${esc(row.shipping || 0)}</td></tr>
-        <tr><th>Other Charges</th><td>${esc(row.other_charges || 0)}</td></tr>
-        <tr><th>Total</th><td><strong>${esc(row.total || 0)} ${esc(row.currency || "USD")}</strong></td></tr>
-      </table>
+      <div class="summary">
+        <div>
+          <span>Subtotal</span>
+          <strong>${escapeHTML(row.subtotal || 0)}</strong>
+        </div>
 
-      <h2>Shipping Information</h2>
-      <table>
-        ${objectRows(shippingInfo)}
-        <tr><th>Incoterms</th><td>${esc(row.incoterms || "—")}</td></tr>
-        <tr><th>Port of Loading</th><td>${esc(row.port_of_loading || "—")}</td></tr>
-        <tr><th>Destination</th><td>${esc(row.destination || "—")}</td></tr>
-        <tr><th>Payment Terms</th><td>${esc(row.payment_terms || "—")}</td></tr>
-      </table>
+        <div>
+          <span>Discount</span>
+          <strong>${escapeHTML(row.discount || 0)}</strong>
+        </div>
 
-      <h2>Additional Information</h2>
-      <table>${objectRows(extra) || "<tr><td>—</td></tr>"}</table>
+        <div>
+          <span>Shipping</span>
+          <strong>${escapeHTML(row.shipping || 0)}</strong>
+        </div>
 
-      <h2>Remarks</h2>
-      <div class="remarks">${esc(row.remarks || "—")}</div>
+        <div>
+          <span>Other Charges</span>
+          <strong>${escapeHTML(row.other_charges || 0)}</strong>
+        </div>
 
-      <div class="print-note">
-        Generated by ZEVORA China Sourcing
+        <div class="total">
+          <span>Total</span>
+          <strong>${escapeHTML(row.total || 0)} ${escapeHTML(row.currency || "USD")}</strong>
+        </div>
+      </div>
+
+      <div class="notes">
+        <strong>Terms:</strong>
+        ${escapeHTML(row.terms || "—")}
+
+        <br><br>
+
+        <strong>Remarks:</strong>
+        ${escapeHTML(row.remarks || "—")}
       </div>
 
       <script>
         window.onload = function() {
-          setTimeout(function() {
-            window.print();
-          }, 300);
+          window.print();
         };
-      <\/script>
-
+      </script>
     </body>
     </html>
   `);
 
   printWindow.document.close();
-} {
-  try {
-    await loadExcelLibrary();
-
-    const items = Array.isArray(row.items) ? row.items : [];
-
-    const itemRows = items.map((item, index) => ({
-      No: index + 1,
-      "Product Name": item.name || item.product_name || "",
-      Description: item.description || "",
-      Specification: item.specification || "",
-      Quantity: Number(item.quantity || 0),
-      Unit: item.unit || "PCS",
-      "Unit Price": Number(item.unit_price || 0),
-      Amount: Number(
-        item.amount ??
-        Number(item.quantity || 0) * Number(item.unit_price || 0)
-      )
-    }));
-
-    const infoRows = [
-      ["Document Type", row.document_type],
-      ["Document No.", row.document_no],
-      ["Date", row.document_date],
-      ["Valid Until", row.valid_until || ""],
-      ["Currency", row.currency],
-      ["Status", row.status],
-      [],
-      ["Seller Information", ""],
-      ...Object.entries(row.seller_info || {}),
-      [],
-      ["Buyer Information", ""],
-      ...Object.entries(row.buyer_info || {}),
-      [],
-      ["Shipping Information", ""],
-      ...Object.entries(row.shipping_info || {}),
-      [],
-      ["Payment Terms", row.payment_terms || ""],
-      ["Incoterms", row.incoterms || ""],
-      ["Port of Loading", row.port_of_loading || ""],
-      ["Destination", row.destination || ""],
-      [],
-      ["Subtotal", Number(row.subtotal || 0)],
-      ["Discount", Number(row.discount || 0)],
-      ["Shipping", Number(row.shipping || 0)],
-      ["Other Charges", Number(row.other_charges || 0)],
-      ["Total", Number(row.total || 0)],
-      ["Remarks", row.remarks || ""]
-    ];
-
-    const workbook = XLSX.utils.book_new();
-
-    const infoSheet = XLSX.utils.aoa_to_sheet(infoRows);
-    const itemsSheet = XLSX.utils.json_to_sheet(itemRows);
-
-    infoSheet["!cols"] = [
-      { wch: 25 },
-      { wch: 45 }
-    ];
-
-    itemsSheet["!cols"] = [
-      { wch: 8 },
-      { wch: 25 },
-      { wch: 35 },
-      { wch: 25 },
-      { wch: 12 },
-      { wch: 12 },
-      { wch: 15 },
-      { wch: 15 }
-    ];
-
-    XLSX.utils.book_append_sheet(workbook, infoSheet, "Document");
-    XLSX.utils.book_append_sheet(workbook, itemsSheet, "Items");
-
-    const filename =
-      `${row.document_no || row.document_type || "ZEVORA"}`
-      .replace(/[^a-zA-Z0-9_-]/g, "_") + ".xlsx";
-
-    XLSX.writeFile(workbook, filename);
-
-  } catch (error) {
-    console.error("Excel export failed:", error);
-    throw error;
-  }
 }
+
 /* ========================================
    20C. DOCUMENT EDITOR
 ======================================== */
@@ -3209,6 +3141,7 @@ function setupDocumentEditor(modal, row) {
   };
 }
 
+
 /* ========================================
    21. EDITOR MODAL
 ======================================== */
@@ -3217,6 +3150,11 @@ async function openEditor(row, config) {
   const tableName = current;
 
   if ($("#admin-editor-modal")) return;
+
+  if (!config || !Array.isArray(config.fields)) {
+    showError("Editor configuration is invalid.");
+    return;
+  }
 
   injectAdminStyles();
   injectModalStyles();
@@ -3334,12 +3272,12 @@ async function openEditor(row, config) {
           }
 
           ${
-  tableName === "documents"
-    ? documentEditorHTML(row)
-    : config.fields.map(field =>
-        createField(field, row?.[field[0]])
-      ).join("")
-}
+            tableName === "documents"
+              ? documentEditorHTML(row)
+              : config.fields.map(field =>
+                  createField(field, row?.[field[0]])
+                ).join("")
+          }
 
           ${productImageSection}
 
@@ -3380,20 +3318,30 @@ async function openEditor(row, config) {
   }
 
   let imageManager = null;
-let buildDocumentData = null;
-let closed = false;
+  let buildDocumentData = null;
+  let closed = false;
+  let saved = false;
 
-if (tableName === "products") {
-  imageManager = setupProductImageManager(modal, row);
-}
+  if (tableName === "products") {
+    imageManager = setupProductImageManager(modal, row);
+  }
 
-if (tableName === "documents") {
-  buildDocumentData = setupDocumentEditor(modal, row);
-}
+  if (tableName === "documents") {
+    buildDocumentData = setupDocumentEditor(modal, row);
+
+    if (typeof buildDocumentData !== "function") {
+      modal.remove();
+      document.body.style.overflow = previousOverflow;
+
+      showError("Unable to initialize the document editor.");
+      return;
+    }
+  }
 
   const closeButton = modal.querySelector("#close-editor");
   const cancelButton = modal.querySelector("#cancel-editor");
   const recordForm = modal.querySelector("#record-form");
+  const saveButton = modal.querySelector("#save-record");
 
   function getFocusableElements() {
     return Array.from(
@@ -3441,7 +3389,6 @@ if (tableName === "documents") {
         event.preventDefault();
         last.focus();
       }
-
     } else if (document.activeElement === last) {
       event.preventDefault();
       first.focus();
@@ -3449,7 +3396,7 @@ if (tableName === "documents") {
   }
 
   function close() {
-    if (closed) return;
+    if (closed || isSaving) return;
 
     closed = true;
 
@@ -3487,7 +3434,18 @@ if (tableName === "documents") {
     handleKeydown
   );
 
-  await populateForeignSelects(modal);
+  try {
+    await populateForeignSelects(modal);
+  } catch (error) {
+    console.error("Foreign select initialization failed:", error);
+    close();
+
+    showError(
+      error.message || "Unable to load related records."
+    );
+
+    return;
+  }
 
   if (closed || !document.body.contains(modal)) {
     return;
@@ -3506,7 +3464,6 @@ if (tableName === "documents") {
 
     isSaving = true;
 
-    const saveButton = modal.querySelector("#save-record");
     const originalText = saveButton?.textContent || "Save";
 
     setButtonLoading(
@@ -3518,142 +3475,120 @@ if (tableName === "documents") {
     cancelButton.disabled = true;
     closeButton.disabled = true;
 
+    let databaseSaved = false;
+
     try {
       const formData = new FormData(recordForm);
-const obj = {};
+      const obj = {};
 
-if (tableName === "documents") {
-  Object.assign(obj, buildDocumentData());
-}
+      if (tableName === "documents") {
+        Object.assign(obj, buildDocumentData());
+      } else {
+        for (const field of config.fields) {
+          const [key, label, type] = field;
 
-if (tableName !== "documents") {
-  for (const field of config.fields) {
-        const [key, label, type] = field;
-
-        if (type === "checkbox") {
-          obj[key] = formData.has(key);
-          continue;
-        }
-
-        let value = formData.get(key);
-
-        if (type === "images") {
-          try {
-            const parsed = JSON.parse(value || "[]");
-
-            obj[key] = Array.isArray(parsed)
-              ? parsed
-              : [];
-
-          } catch {
-            obj[key] = [];
+          if (type === "checkbox") {
+            obj[key] = formData.has(key);
+            continue;
           }
 
-          continue;
-        }
+          let value = formData.get(key);
 
-        if (type === "json") {
-          const defaultValue = key === "items" ? [] : {};
+          if (type === "images") {
+            try {
+              const parsed = JSON.parse(value || "[]");
+
+              obj[key] = Array.isArray(parsed)
+                ? parsed
+                : [];
+
+            } catch {
+              obj[key] = [];
+            }
+
+            continue;
+          }
+
+          if (type === "json") {
+            const defaultValue = key === "items" ? [] : {};
+
+            if (value === null || value.trim() === "") {
+              obj[key] = defaultValue;
+              continue;
+            }
+
+            try {
+              obj[key] = JSON.parse(value);
+            } catch {
+              throw new Error(
+                `${label}: Invalid JSON format.`
+              );
+            }
+
+            if (
+              obj[key] === null ||
+              typeof obj[key] !== "object"
+            ) {
+              throw new Error(
+                `${label}: Please enter a valid JSON object or array.`
+              );
+            }
+
+            if (
+              key === "items" &&
+              !Array.isArray(obj[key])
+            ) {
+              throw new Error(
+                "Product Items must be a JSON array."
+              );
+            }
+
+            if (
+              key !== "items" &&
+              Array.isArray(obj[key])
+            ) {
+              throw new Error(
+                `${label} must be a JSON object, not an array.`
+              );
+            }
+
+            continue;
+          }
 
           if (value === null || value.trim() === "") {
-            obj[key] = defaultValue;
-            continue;
-          }
-
-          try {
-            obj[key] = JSON.parse(value);
-
-          } catch {
-            throw new Error(
-              `${label}: Invalid JSON format.`
-            );
-          }
-
-          if (
-            obj[key] === null ||
-            typeof obj[key] !== "object"
-          ) {
-            throw new Error(
-              `${label}: Please enter a valid JSON object or array.`
-            );
-          }
-
-          if (key === "items" && !Array.isArray(obj[key])) {
-            throw new Error(
-              "Product Items must be a JSON array."
-            );
-          }
-
-          if (
-            key !== "items" &&
-            Array.isArray(obj[key])
-          ) {
-            throw new Error(
-              `${label} must be a JSON object, not an array.`
-            );
-          }
-
-          continue;
-        }
-
-        if (value === null || value.trim() === "") {
-          if (
-            tableName === "suppliers" &&
-            key === "status"
-          ) {
-            obj[key] = "potential";
-            continue;
-          }
-
-          if (tableName === "documents") {
             if (
-              [
-                "subtotal",
-                "discount",
-                "shipping",
-                "other_charges",
-                "total"
-              ].includes(key)
+              tableName === "suppliers" &&
+              key === "status"
             ) {
-              obj[key] = 0;
+              obj[key] = "potential";
               continue;
             }
 
-            if (key === "currency") {
-              obj[key] = "USD";
+            if (type === "number") {
+              obj[key] = null;
               continue;
             }
 
-            if (key === "status") {
-              obj[key] = "Draft";
-              continue;
-            }
-          }
-
-          if (type === "number") {
             obj[key] = null;
             continue;
           }
 
-          obj[key] = null;
-          continue;
-        }
+          if (type === "number") {
+            value = Number(value);
 
-        if (type === "number") {
-          value = Number(value);
+            if (!Number.isFinite(value)) {
+              throw new Error(
+                `${label} must be a valid number.`
+              );
+            }
 
-          if (!Number.isFinite(value)) {
-            throw new Error(
-              `${label} must be a valid number.`
-            );
+            obj[key] = value;
+            continue;
           }
 
           obj[key] = value;
-          continue;
         }
-
-        obj[key] = value;
-      }}
+      }
 
       if (tableName === "products" && imageManager) {
         await imageManager.upload();
@@ -3662,47 +3597,69 @@ if (tableName !== "documents") {
           '[name="images"]'
         );
 
-        obj.images = JSON.parse(
-          imageInput?.value || "[]"
-        );
+        try {
+          obj.images = JSON.parse(
+            imageInput?.value || "[]"
+          );
+        } catch {
+          throw new Error("Product images data is invalid.");
+        }
+
+        if (!Array.isArray(obj.images)) {
+          throw new Error("Product images must be an array.");
+        }
       }
 
-      // Supabase generates document_no automatically.
       if (tableName === "documents") {
         delete obj.document_no;
       }
 
-      // Database generates supplier_no automatically.
       if (tableName === "suppliers") {
         delete obj.supplier_no;
       }
 
-      // Database generates customer_no automatically.
       if (tableName === "customers") {
         delete obj.customer_no;
       }
 
-      let result;
+      let query;
 
       if (row) {
-        result = await sb
+        query = sb
           .from(tableName)
           .update(obj)
           .eq("id", row.id);
-
       } else {
-        result = await sb
+        query = sb
           .from(tableName)
           .insert(obj);
       }
+
+      const result = await query;
 
       if (result.error) {
         throw result.error;
       }
 
-      close();
+      databaseSaved = true;
+      saved = true;
 
-      await render();
+      closeAfterSave();
+
+      try {
+        await render();
+      } catch (renderError) {
+        console.error(
+          "Record saved, but page refresh failed:",
+          renderError
+        );
+
+        showError(
+          "The record was saved successfully, but the page could not refresh. Please refresh the page."
+        );
+
+        return;
+      }
 
       alert(
         row
@@ -3713,9 +3670,15 @@ if (tableName !== "documents") {
     } catch (error) {
       console.error("Save error:", error);
 
-      showError(
-        error.message || "Unable to save record."
-      );
+      if (databaseSaved || saved) {
+        showError(
+          "The record was saved, but another operation failed. Please refresh the page before trying again."
+        );
+      } else {
+        showError(
+          error.message || "Unable to save record."
+        );
+      }
 
     } finally {
       isSaving = false;
@@ -3732,6 +3695,31 @@ if (tableName !== "documents") {
       }
     }
   });
+
+  function closeAfterSave() {
+    if (closed) return;
+
+    closed = true;
+
+    document.removeEventListener(
+      "keydown",
+      handleKeydown
+    );
+
+    imageManager?.cleanup();
+
+    modal.remove();
+
+    document.body.style.overflow = previousOverflow;
+
+    if (
+      previousFocus &&
+      typeof previousFocus.focus === "function" &&
+      document.contains(previousFocus)
+    ) {
+      previousFocus.focus();
+    }
+  }
 }
 
 /* ========================================
