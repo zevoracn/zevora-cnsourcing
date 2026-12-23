@@ -210,6 +210,7 @@ async function initProductDetail() {
   root.classList.add("is-loaded");
   return;
 }
+}
   }
 
   try {
