@@ -1,37 +1,33 @@
-# ZEVORA Products Redesign Package
+ZEVORA ADMIN REBUILD PACKAGE
 
-This package replaces the public product catalogue and product detail implementation.
+FILES TO REPLACE IN THE GITHUB REPOSITORY
+1) admin/index.html  -> replace repository file admin/index.html
+2) admin/admin.css   -> replace repository file admin/admin.css
+3) admin/admin.js    -> replace repository file admin/admin.js
 
-## Files
-- `products.html` — product catalogue, search, category filter.
-- `product.html` — detail page loaded by `product.html?id=<UUID>`.
-- `assets/css/site.css` — complete replacement stylesheet.
-- `assets/js/site.js` — Supabase client, published-product query, catalogue rendering, image gallery, inquiry preselection, mobile navigation, and existing inquiry form submission.
+SUPABASE
+The live Supabase project has already been updated with the document numbering migration.
+The SQL migration is included at:
+supabase/migrations/20261224_rebuild_document_numbering.sql
+Do NOT run it again unless you intentionally need to reproduce the migration in another database.
 
-## Install
-1. Back up the current four files.
-2. Replace the repository files with the matching files in this package:
-   - `products.html`
-   - `product.html`
-   - `assets/css/site.css`
-   - `assets/js/site.js`
-3. Keep the existing `index.html`, `about.html`, and other site pages.
-4. Commit and push to GitHub Pages.
-5. Test:
-   - `https://zevoracn.github.io/zevora-cnsourcing/products.html`
-   - `https://zevoracn.github.io/zevora-cnsourcing/product.html?id=073c7bbd-381f-4bd8-ae53-6cc061f559d2`
+The migration preserves existing records and uses:
+- PI + CI: shared ZV-INV-YYYYMMDD-0001 sequence
+- PL: ZV-PL-YYYYMMDD-0001
+- QUO: ZV-QUO-YYYYMMDD-0001
+- CT: ZV-CT-YYYYMMDD-0001
 
-## Supabase data fields used
-The implementation uses the existing `public.products` columns:
-`id, name, category, description, specifications, materials, available_options, images, is_published, created_at`.
+BACKEND MODULES
+- Dashboard
+- Customers
+- Products (including product image uploads to the existing product-images bucket)
+- Suppliers
+- Documents (PI, CI, PL, QUO, CT; editable item rows; Excel and print-to-PDF export)
 
-Only records with `is_published = true` are shown. The public SELECT policy must allow `anon` to read published rows. The current project policy was checked and is:
-`is_published = true` for `anon, authenticated`.
+Orders, Inquiries, Supplier Products, Quotations and Quote Items are not shown in the new navigation. Their database tables are not deleted.
 
-## Important
-- No price, rating, reviews, cart, stock, checkout, or order placement UI is included.
-- The green Materials / Specifications / Available Options panel on the right side of the detail page is fixed at 300px high; overflowing content scrolls vertically inside the panel. This remains 300px on mobile.
-- The detail page is an informational product page. Its CTA stores the product name in `sessionStorage` and links to `index.html#contact`.
-- `site.js` preserves the existing `submit-inquiry` Edge Function workflow and form ID `inquiry-form`, plus the `products` field prefill.
-- Do not replace the Supabase publishable key with a service-role or secret key.
-- If newly published products still do not appear, check that the admin saved `is_published = true`, that the row has a valid category/name, and inspect the browser console/network response for the exact REST error.
+NOTES
+- Keep the existing assets/css/site.css file; admin/index.html still loads it before admin/admin.css.
+- The Supabase publishable key is retained from the current repository configuration.
+- After replacing the three admin files, open /admin/ and test sign-in, customer/product/supplier CRUD, image upload, and each document type.
+- PDF export uses the browser print dialog; choose “Save as PDF”.
