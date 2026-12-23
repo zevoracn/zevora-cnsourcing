@@ -213,7 +213,7 @@ async function initProductDetail() {
   try {
     const { data: product, error } = await supabase
       .from("products")
-      .select("id,name,category,description,specifications,materials,available_options,images,is_published")
+      .select("id,product_code,name,category,description,specifications,materials,available_options,images,is_published")
       .eq("id", productId)
       .eq("is_published", true)
       .maybeSingle();
@@ -248,8 +248,9 @@ async function initProductDetail() {
           ${thumbnails}
         </div>
         <div class="detail-copy">
-          <span class="detail-category">${escapeHTML(product.category || "OUTDOOR PRODUCT")}</span>
-          <h1>${escapeHTML(product.name)}</h1>
+  <span class="detail-category">${escapeHTML(product.category || "OUTDOOR PRODUCT")}</span>
+  <span class="detail-product-code">Product ID: ${escapeHTML(product.product_code || "—")}</span>
+  <h1>${escapeHTML(product.name)}</h1>
           ${safeText(product.description) ? `<p class="detail-description">${escapeHTML(product.description)}</p>` : ""}
           <div class="detail-accent"></div>
           <div class="detail-information" tabindex="0" role="region" aria-label="Product information; scroll to read all details">
