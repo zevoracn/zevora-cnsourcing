@@ -1,67 +1,58 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
-  <meta name="theme-color" content="#f5f7f3">
-  <title>ZEVORA | Business Management</title>
-  <link rel="stylesheet" href="../assets/css/site.css">
-  <link rel="stylesheet" href="admin.css">
-  <script type="module" src="admin.js"></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f5ee">
+  <meta name="description" content="ZEVORA helps international buyers source outdoor and lifestyle products from China.">
+  <title>ZEVORA CHINA SOURCING | Your Outdoor Sourcing Partner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css"><script type="module" src="assets/js/site.js"></script>
 </head>
-<body class="zv-admin-body">
-  <section id="login-panel" class="zv-login-shell">
-    <div class="zv-login-card">
-      <a class="zv-brand" href="../index.html" aria-label="ZEVORA home">
-        <span class="zv-brand-mark">Z</span>
-        <span class="zv-brand-copy"><strong>ZEVORA</strong><small>BUSINESS MANAGEMENT</small></span>
-      </a>
-      <div class="zv-login-intro">
-        <span class="zv-eyebrow">PRIVATE WORKSPACE</span>
-        <h1>Welcome back.</h1>
-        <p>Sign in to manage your sourcing operations.</p>
-      </div>
-      <form id="login-form" class="zv-form-stack">
-        <label>Email address<input name="email" type="email" autocomplete="username" required></label>
-        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-        <button class="zv-btn zv-btn-primary" type="submit">Sign in <span>↗</span></button>
-        <p id="login-message" class="zv-message" role="alert"></p>
-      </form>
-    </div>
-    <p class="zv-login-foot">ZEVORA CHINA SOURCING · INTERNAL USE ONLY</p>
-  </section>
-
-  <div id="app" class="zv-app" hidden>
-    <aside class="zv-sidebar">
-      <a class="zv-brand" href="#dashboard" aria-label="ZEVORA dashboard">
-        <span class="zv-brand-mark">Z</span>
-        <span class="zv-brand-copy"><strong>ZEVORA</strong><small>OPERATIONS</small></span>
-      </a>
-      <div class="zv-side-label">WORKSPACE</div>
-      <nav id="side-nav" class="zv-nav" aria-label="Main navigation">
-        <button type="button" data-view="dashboard" class="active"><span class="zv-nav-icon">◫</span>Overview</button>
-        <button type="button" data-view="customers"><span class="zv-nav-icon">◎</span>Customers</button>
-        <button type="button" data-view="products"><span class="zv-nav-icon">▦</span>Products</button>
-        <button type="button" data-view="suppliers"><span class="zv-nav-icon">▤</span>Suppliers</button>
-        <button type="button" data-view="documents"><span class="zv-nav-icon">▧</span>Documents</button>
-      </nav>
-      <div class="zv-sidebar-bottom">
-        <div class="zv-user-card"><span class="zv-avatar">Z</span><span><strong id="sidebar-user-name">ZEVORA Team</strong><small id="sidebar-user-role">Staff</small></span></div>
-        <button id="sign-out" class="zv-signout" type="button">Sign out <span>↗</span></button>
-      </div>
-    </aside>
-
-    <main class="zv-main">
-      <header class="zv-topbar">
-        <div><span class="zv-eyebrow">YOUR WORKSPACE</span><h1 id="view-title">Overview</h1></div>
-        <div class="zv-topbar-right"><span class="zv-live-dot"></span><span id="user-email"></span></div>
-      </header>
-      <section id="view-content" class="zv-content" aria-live="polite"></section>
-      <footer class="zv-footer">ZEVORA CHINA SOURCING <span>·</span> BUSINESS MANAGEMENT</footer>
-    </main>
+<body>
+<div class="topline">YOUR SOURCING PARTNER IN CHINA <span>•</span> OUTDOOR & LIFESTYLE PRODUCTS</div>
+<header class="header wrap">
+  <a class="logo" href="index.html"><span class="logo-mark">Z</span><span><b>ZEVORA</b><small>CHINA SOURCING</small></span></a>
+  <button class="menu-btn" aria-label="Toggle navigation">☰</button>
+  <nav class="nav"><a href="#services">Services</a><a href="products.html">Products</a><a href="#process">How it works</a><a href="#about">About</a><a class="btn btn-orange" href="#contact">Send an inquiry ↗</a></nav>
+</header>
+<main>
+<section class="hero wrap">
+  <div class="hero-copy"><span class="eyebrow">CHINA SOURCING · OUTDOOR PRODUCTS</span>
+    <h1>Go further.<br><em>Source smarter.</em></h1>
+    <p>One sourcing partner. Multiple factories. A simpler way to source outdoor and lifestyle products from China.</p>
+    <div class="actions"><a class="btn btn-orange" href="#contact">Start a sourcing inquiry ↗</a><a class="link" href="products.html">Explore products →</a></div>
+    <div class="hero-note"><strong>One point of contact</strong><span>for product sourcing, supplier coordination and order follow-up.</span></div>
   </div>
-
-  <div id="modal-root"></div>
-</body>
-</html>
+  <div class="hero-image"><img src="home.png" alt="Outdoor product in a natural setting" onerror="this.style.display='none'"><div class="image-caption">DISCOVER MORE POSSIBILITIES <b>↗</b></div></div>
+</section>
+<section class="proof wrap"><div><b>01</b><span>Multi-category<br><small>sourcing</small></span></div><div><b>02</b><span>Factory network<br><small>across China</small></span></div><div><b>03</b><span>Quality check<br><small>coordination</small></span></div><div><b>04</b><span>Order & shipping<br><small>support</small></span></div></section>
+<section class="section wrap" id="about"><div class="section-head"><span class="eyebrow">MORE THAN FINDING PRODUCTS</span><h2>Your China sourcing journey,<br><em>made more manageable.</em></h2></div><p class="section-intro">Working with multiple suppliers can mean more messages, more quotations and more details to manage. ZEVORA helps bring those moving parts together through one sourcing contact.</p></section>
+<section class="section mint-bg" id="services"><div class="wrap"><div class="section-head"><span class="eyebrow">WHAT WE DO</span><h2>From first search<br><em>to final shipment.</em></h2></div><div class="service-grid">
+  <article><b>01 / SOURCE</b><h3>Factory Sourcing</h3><p>Identify manufacturers and product options that match your requirements.</p></article>
+  <article><b>02 / DEVELOP</b><h3>Product Development</h3><p>Coordinate product details, materials, specifications and customization requests.</p></article>
+  <article><b>03 / CHECK</b><h3>Quality Inspection</h3><p>Communicate quality requirements and coordinate checks with suppliers.</p></article>
+  <article><b>04 / SHIP</b><h3>Order & Shipping</h3><p>Follow up orders and coordinate shipping or consolidation when suitable.</p></article>
+</div></div></section>
+<section class="section wrap" id="categories"><div class="section-head row-head"><div><span class="eyebrow">PRODUCT CATEGORIES</span><h2>Outdoor gear.<br><em>More ways to explore.</em></h2></div><a class="link" href="products.html">View all products →</a></div>
+<div class="category-grid">
+<a href="products.html?category=Backpacks"><img src="outdoor-backpack.webp.png" alt="Outdoor backpacks"><b>Outdoor Backpacks ↗</b></a>
+<a href="products.html?category=Camping"><img src="camping-tents.webp.png" alt="Camping tents"><b>Camping & Tents ↗</b></a>
+<a href="products.html?category=Furniture"><img src="outdoor-furniture.webp.png" alt="Outdoor furniture"><b>Outdoor Furniture ↗</b></a>
+<a href="products.html?category=Apparel"><img src="outdoor-clothing.webp.png" alt="Outdoor apparel"><b>Outdoor Apparel ↗</b></a>
+<a href="products.html?category=Cooking"><img src="outdoor-cooking.webp.png" alt="Outdoor cooking"><b>Outdoor Cooking ↗</b></a>
+<a href="products.html?category=Accessories"><img src="sun-hat.webp" alt="Outdoor accessories"><b>Outdoor Accessories ↗</b></a>
+</div></section>
+<section class="section process mint-bg" id="process"><div class="wrap"><span class="eyebrow">HOW IT WORKS</span><h2>A clearer path<br><em>from inquiry to order.</em></h2><div class="steps"><article><b>01</b><h3>Share requirements</h3><p>Tell us the products, specifications, quantity and destination.</p></article><article><b>02</b><h3>Explore factories</h3><p>We identify possible suppliers and gather product information.</p></article><article><b>03</b><h3>Review quotations</h3><p>Compare product options and confirm the details.</p></article><article><b>04</b><h3>Coordinate orders</h3><p>Follow up with suppliers, inspection and shipping arrangements.</p></article></div></div></section>
+<section class="contact-section" id="contact"><div class="wrap contact-grid"><div><span class="eyebrow">LET'S START A CONVERSATION</span><h2>Tell us what<br><em>you're looking for.</em></h2><p>Share your sourcing requirements. Our team will review your inquiry and get in touch.</p><div class="contact-tip">✳ &nbsp; One inquiry is all it takes to get started.</div></div>
+<form id="inquiry-form" class="inquiry-form">
+<label>Name *<input name="name" required maxlength="120" autocomplete="name" placeholder="Your name"></label>
+<label>Country *<input name="country" required maxlength="100" autocomplete="country-name" placeholder="Your country"></label>
+<label>Email *<input name="email" required type="email" maxlength="254" autocomplete="email" placeholder="you@company.com"></label>
+<label>Products *<input name="products" required maxlength="500" placeholder="What products are you looking for?"></label>
+<label>Project details<textarea name="project_details" rows="4" maxlength="4000" placeholder="Quantity, specifications, target market or other requirements"></textarea></label>
+<button class="btn btn-orange" type="submit">Submit inquiry ↗</button><p class="form-message" id="form-message">Your details will be sent securely to our sourcing team.</p>
+</form></div></section>
+</main>
+<footer class="footer"><div class="wrap footer-inner"><a class="logo" href="index.html"><span class="logo-mark">Z</span><span><b>ZEVORA</b><small>CHINA SOURCING</small></span></a><p>Your China sourcing partner.<br>Multiple products. Coordinated sourcing.</p><a href="#top">Back to top ↑</a></div><div class="wrap footer-bottom">© <span id="year"></span> ZEVORA CHINA SOURCING</div></footer>
+</body></html>
