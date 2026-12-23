@@ -3,504 +3,1344 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f7f5ee">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F7F5EE">
 
-  <meta name="description" content="ZEVORA helps international buyers source outdoor and lifestyle products from China through coordinated factory sourcing, product development and order follow-up.">
-
+  <title>ZEVORA CHINA SOURCING | Outdoor & Lifestyle Products</title>
+  <meta name="description" content="ZEVORA helps international buyers source outdoor and lifestyle products from China through factory sourcing, product coordination and order follow-up.">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="https://zevoracn.github.io/zevora-cnsourcing/">
 
   <meta property="og:type" content="website">
-  <meta property="og:title" content="ZEVORA CHINA SOURCING | Your Outdoor Sourcing Partner">
-  <meta property="og:description" content="One sourcing partner. Multiple factories. A simpler way to source outdoor and lifestyle products from China.">
+  <meta property="og:title" content="ZEVORA CHINA SOURCING">
+  <meta property="og:description" content="One sourcing partner. Multiple factories. Outdoor and lifestyle product sourcing from China.">
   <meta property="og:url" content="https://zevoracn.github.io/zevora-cnsourcing/">
   <meta property="og:image" content="https://zevoracn.github.io/zevora-cnsourcing/assets/images/banners/home.png">
 
-  <title>ZEVORA CHINA SOURCING | Your Outdoor Sourcing Partner</title>
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="assets/css/site.css">
+
+  <style>
+    /* =========================================
+       ZEVORA HOME PAGE
+       All styles are scoped to .zv-home
+    ========================================= */
+
+    .zv-home {
+      --zv-green: #244B3D;
+      --zv-mint: #B9DCCB;
+      --zv-mint-dark: #4F8F78;
+      --zv-orange: #F6A34D;
+      --zv-cream: #F7F5EE;
+      --zv-paper: #FFFEFA;
+      --zv-ink: #263E34;
+      --zv-muted: #68766E;
+      --zv-line: #DFE8E1;
+      color: var(--zv-ink);
+      font-family: "DM Sans", Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .zv-home *,
+    .zv-home *::before,
+    .zv-home *::after {
+      box-sizing: border-box;
+    }
+
+    .zv-home a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .zv-home img {
+      display: block;
+      max-width: 100%;
+    }
+
+    .zv-container {
+      width: min(1160px, calc(100% - 48px));
+      margin: 0 auto;
+    }
+
+    .zv-topline {
+      padding: 9px 20px;
+      background: var(--zv-green);
+      color: #fff;
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .16em;
+    }
+
+    .zv-topline span {
+      margin: 0 10px;
+      color: var(--zv-orange);
+    }
+
+    /* HEADER */
+
+    .zv-home-header {
+      position: relative;
+      z-index: 30;
+      background: var(--zv-paper);
+      border-bottom: 1px solid var(--zv-line);
+    }
+
+    .zv-header-inner {
+      min-height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .zv-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      flex-shrink: 0;
+    }
+
+    .zv-brand-mark {
+      width: 43px;
+      height: 43px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      background: var(--zv-mint-dark);
+      color: #fff;
+      font-family: "Manrope", sans-serif;
+      font-size: 25px;
+      font-weight: 800;
+    }
+
+    .zv-brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .zv-brand-text strong {
+      font-family: "Manrope", sans-serif;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: .08em;
+    }
+
+    .zv-brand-text small {
+      margin-top: 5px;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .19em;
+    }
+
+    .zv-home .nav {
+      display: flex;
+      align-items: center;
+      gap: 29px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .zv-home .nav a:not(.zv-btn) {
+      transition: color .2s ease;
+    }
+
+    .zv-home .nav a:not(.zv-btn):hover {
+      color: var(--zv-mint-dark);
+    }
+
+    .zv-home .menu-btn {
+      display: none;
+      border: 0;
+      background: transparent;
+      color: var(--zv-green);
+      font-size: 26px;
+      cursor: pointer;
+    }
+
+    /* BUTTONS */
+
+    .zv-btn {
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 21px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--zv-orange);
+      color: #fff !important;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.35;
+      text-align: center;
+      white-space: normal;
+      cursor: pointer;
+      transition: background .2s ease, transform .2s ease;
+    }
+
+    .zv-btn:hover {
+      background: #EB913B;
+      transform: translateY(-2px);
+    }
+
+    .zv-btn-outline {
+      background: transparent;
+      border: 1px solid var(--zv-green);
+      color: var(--zv-green) !important;
+    }
+
+    .zv-btn-outline:hover {
+      background: var(--zv-green);
+      color: #fff !important;
+    }
+
+    /* HERO */
+
+    .zv-hero {
+      padding: 64px 0 55px;
+      background: var(--zv-cream);
+    }
+
+    .zv-hero-grid {
+      display: grid;
+      grid-template-columns: .92fr 1.08fr;
+      align-items: center;
+      gap: 55px;
+    }
+
+    .zv-eyebrow {
+      display: inline-block;
+      color: var(--zv-mint-dark);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+
+    .zv-hero h1 {
+      margin: 17px 0 20px;
+      color: var(--zv-green);
+      font-family: "Manrope", sans-serif;
+      font-size: clamp(42px, 5.3vw, 68px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -.055em;
+    }
+
+    .zv-hero h1 em,
+    .zv-section-heading em,
+    .zv-contact h2 em {
+      color: var(--zv-mint-dark);
+      font-style: normal;
+    }
+
+    .zv-hero-copy > p {
+      max-width: 470px;
+      margin: 0;
+      color: var(--zv-muted);
+      font-size: 15px;
+      line-height: 1.9;
+    }
+
+    .zv-hero-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 17px;
+      margin-top: 29px;
+    }
+
+    .zv-text-link {
+      color: var(--zv-green);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .zv-text-link:hover {
+      color: var(--zv-mint-dark);
+    }
+
+    .zv-hero-note {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 37px;
+      padding-left: 15px;
+      border-left: 3px solid var(--zv-orange);
+    }
+
+    .zv-hero-note strong {
+      color: var(--zv-green);
+      font-size: 12px;
+    }
+
+    .zv-hero-note span {
+      color: var(--zv-muted);
+      font-size: 11px;
+    }
+
+    .zv-hero-visual {
+      position: relative;
+      min-width: 0;
+    }
+
+    .zv-hero-photo {
+      width: 100%;
+      height: 455px;
+      overflow: hidden;
+      border-radius: 5px 70px 5px 5px;
+      background: var(--zv-mint);
+    }
+
+    .zv-hero-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+    }
+
+    .zv-hero-caption {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      min-width: 210px;
+      padding: 17px 21px;
+      background: var(--zv-paper);
+      color: var(--zv-green);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .14em;
+    }
+
+    /* HIGHLIGHTS */
+
+    .zv-highlights {
+      padding: 25px 0;
+      background: var(--zv-paper);
+      border-top: 1px solid var(--zv-line);
+      border-bottom: 1px solid var(--zv-line);
+    }
+
+    .zv-highlight-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+
+    .zv-highlight {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 7px 12px;
+      border-right: 1px solid var(--zv-line);
+    }
+
+    .zv-highlight:last-child {
+      border-right: 0;
+    }
+
+    .zv-highlight b {
+      color: var(--zv-orange);
+      font-family: "Manrope", sans-serif;
+      font-size: 25px;
+    }
+
+    .zv-highlight span {
+      color: var(--zv-green);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .zv-highlight small {
+      display: block;
+      color: var(--zv-muted);
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    /* SECTIONS */
+
+    .zv-section {
+      padding: 82px 0;
+    }
+
+    .zv-section-heading {
+      max-width: 690px;
+      margin-bottom: 23px;
+    }
+
+    .zv-section-heading h2 {
+      margin: 12px 0 0;
+      color: var(--zv-green);
+      font-family: "Manrope", sans-serif;
+      font-size: clamp(30px, 4vw, 45px);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -.04em;
+    }
+
+    .zv-section-intro {
+      max-width: 690px;
+      margin: 0;
+      color: var(--zv-muted);
+      font-size: 14px;
+      line-height: 1.9;
+    }
+
+    .zv-mint-section {
+      background: #EAF2EB;
+    }
+
+    /* SERVICES */
+
+    .zv-service-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 15px;
+      margin-top: 38px;
+    }
+
+    .zv-service-card {
+      min-height: 225px;
+      padding: 25px 22px;
+      background: var(--zv-paper);
+      border: 1px solid rgba(79,143,120,.12);
+      border-radius: 5px 25px 5px 5px;
+    }
+
+    .zv-service-number {
+      color: var(--zv-mint-dark);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .13em;
+    }
+
+    .zv-service-card h3 {
+      margin: 24px 0 10px;
+      color: var(--zv-green);
+      font-family: "Manrope", sans-serif;
+      font-size: 17px;
+    }
+
+    .zv-service-card p {
+      margin: 0;
+      color: var(--zv-muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    /* CATEGORIES */
+
+    .zv-category-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .zv-category-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 34px;
+    }
+
+    .zv-category-card {
+      position: relative;
+      display: block;
+      min-width: 0;
+      height: 245px;
+      overflow: hidden;
+      background: #E4EDE5;
+      border-radius: 5px 28px 5px 5px;
+    }
+
+    .zv-category-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform .35s ease;
+    }
+
+    .zv-category-card:hover img {
+      transform: scale(1.045);
+    }
+
+    .zv-category-card::after {
+      content: "";
+      position: absolute;
+      inset: 35% 0 0;
+      background: linear-gradient(transparent, rgba(20,45,34,.78));
+    }
+
+    .zv-category-card strong {
+      position: absolute;
+      z-index: 1;
+      left: 20px;
+      right: 15px;
+      bottom: 18px;
+      color: #fff;
+      font-family: "Manrope", sans-serif;
+      font-size: 15px;
+    }
+
+    /* PROCESS */
+
+    .zv-process-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 25px;
+      margin-top: 40px;
+    }
+
+    .zv-process-step {
+      padding-top: 18px;
+      border-top: 2px solid var(--zv-mint-dark);
+    }
+
+    .zv-process-step > b {
+      color: var(--zv-orange);
+      font-family: "Manrope", sans-serif;
+      font-size: 27px;
+    }
+
+    .zv-process-step h3 {
+      margin: 13px 0 8px;
+      color: var(--zv-green);
+      font-size: 15px;
+    }
+
+    .zv-process-step p {
+      margin: 0;
+      color: var(--zv-muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    /* CONTACT */
+
+    .zv-contact {
+      padding: 78px 0;
+      background: var(--zv-green);
+      color: #fff;
+    }
+
+    .zv-contact-grid {
+      display: grid;
+      grid-template-columns: .85fr 1.15fr;
+      align-items: start;
+      gap: 65px;
+    }
+
+    .zv-contact .zv-eyebrow {
+      color: var(--zv-mint);
+    }
+
+    .zv-contact h2 {
+      margin: 14px 0 18px;
+      font-family: "Manrope", sans-serif;
+      font-size: clamp(34px, 4.5vw, 51px);
+      line-height: 1.15;
+      letter-spacing: -.04em;
+    }
+
+    .zv-contact h2 em {
+      color: var(--zv-mint);
+    }
+
+    .zv-contact-copy > p {
+      max-width: 390px;
+      color: rgba(255,255,255,.75);
+      font-size: 13px;
+      line-height: 1.9;
+    }
+
+    .zv-contact-tip {
+      margin-top: 28px;
+      color: var(--zv-mint);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .zv-inquiry-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding: 28px;
+      background: var(--zv-paper);
+      border-radius: 5px 28px 5px 5px;
+      color: var(--zv-ink);
+    }
+
+    .zv-form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+      color: var(--zv-green);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .zv-form-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .zv-form-field input,
+    .zv-form-field textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 12px 13px;
+      border: 1px solid var(--zv-line);
+      border-radius: 9px;
+      outline: none;
+      background: #fff;
+      color: var(--zv-ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .zv-form-field input {
+      min-height: 44px;
+    }
+
+    .zv-form-field textarea {
+      min-height: 105px;
+      resize: vertical;
+    }
+
+    .zv-form-field input:focus,
+    .zv-form-field textarea:focus {
+      border-color: var(--zv-mint-dark);
+      box-shadow: 0 0 0 3px rgba(185,220,203,.3);
+    }
+
+    .zv-form-submit {
+      grid-column: 1 / -1;
+      justify-self: start;
+      min-width: 175px;
+    }
+
+    .zv-form-message {
+      grid-column: 1 / -1;
+      min-height: 18px;
+      margin: 0;
+      color: var(--zv-muted);
+      font-size: 10px;
+      line-height: 1.6;
+    }
+
+    .zv-form-message.error {
+      color: #A33;
+    }
+
+    .zv-inquiry-form button:disabled {
+      opacity: .65;
+      cursor: wait;
+      transform: none;
+    }
+
+    /* FOOTER */
+
+    .zv-footer {
+      padding: 34px 0 18px;
+      background: #19382D;
+      color: #fff;
+    }
+
+    .zv-footer-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 25px;
+      padding-bottom: 25px;
+    }
+
+    .zv-footer .zv-brand-mark {
+      background: var(--zv-mint-dark);
+    }
+
+    .zv-footer-copy {
+      color: rgba(255,255,255,.65);
+      font-size: 11px;
+      line-height: 1.8;
+    }
+
+    .zv-footer-top {
+      color: var(--zv-mint);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .zv-footer-bottom {
+      padding-top: 15px;
+      border-top: 1px solid rgba(255,255,255,.15);
+      color: rgba(255,255,255,.55);
+      font-size: 9px;
+      letter-spacing: .08em;
+    }
+
+    /* RESPONSIVE */
+
+    @media (max-width: 900px) {
+      .zv-home .nav {
+        gap: 17px;
+      }
+
+      .zv-hero-grid {
+        gap: 30px;
+      }
+
+      .zv-hero-photo {
+        height: 390px;
+      }
+
+      .zv-service-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .zv-contact-grid {
+        gap: 35px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .zv-container {
+        width: min(100% - 34px, 520px);
+      }
+
+      .zv-topline {
+        font-size: 8px;
+        letter-spacing: .1em;
+      }
+
+      .zv-header-inner {
+        min-height: 70px;
+      }
+
+      .zv-home .menu-btn {
+        display: block;
+      }
+
+      .zv-home .nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        padding: 18px 22px 22px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 15px;
+        background: var(--zv-paper);
+        border-bottom: 1px solid var(--zv-line);
+        box-shadow: 0 12px 20px rgba(38,62,52,.08);
+      }
+
+      .zv-home .nav.open {
+        display: flex;
+      }
+
+      .zv-home .nav a {
+        padding: 7px 0;
+      }
+
+      .zv-home .nav .zv-btn {
+        width: 100%;
+      }
+
+      .zv-hero {
+        padding: 43px 0 38px;
+      }
+
+      .zv-hero-grid {
+        grid-template-columns: 1fr;
+        gap: 30px;
+      }
+
+      .zv-hero h1 {
+        font-size: clamp(41px, 12vw, 57px);
+      }
+
+      .zv-hero-photo {
+        height: 300px;
+        border-radius: 5px 45px 5px 5px;
+      }
+
+      .zv-highlight-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px 5px;
+      }
+
+      .zv-highlight {
+        padding: 7px 5px;
+      }
+
+      .zv-highlight:nth-child(2) {
+        border-right: 0;
+      }
+
+      .zv-section {
+        padding: 58px 0;
+      }
+
+      .zv-service-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .zv-service-card {
+        min-height: 205px;
+        padding: 19px 15px;
+      }
+
+      .zv-service-card h3 {
+        font-size: 14px;
+      }
+
+      .zv-category-heading {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .zv-category-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 11px;
+      }
+
+      .zv-category-card {
+        height: 175px;
+      }
+
+      .zv-category-card strong {
+        left: 12px;
+        bottom: 13px;
+        font-size: 12px;
+      }
+
+      .zv-process-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 24px 18px;
+      }
+
+      .zv-contact {
+        padding: 58px 0;
+      }
+
+      .zv-contact-grid {
+        grid-template-columns: 1fr;
+        gap: 30px;
+      }
+
+      .zv-inquiry-form {
+        padding: 20px 16px;
+        gap: 13px;
+      }
+
+      .zv-footer-main {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 17px;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .zv-inquiry-form {
+        grid-template-columns: 1fr;
+      }
+
+      .zv-form-field,
+      .zv-form-field.full,
+      .zv-form-submit,
+      .zv-form-message {
+        grid-column: 1;
+      }
+
+      .zv-service-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+
   <script type="module" src="assets/js/site.js"></script>
 </head>
 
 <body id="top">
 
-<div class="topline">
-  YOUR SOURCING PARTNER IN CHINA
-  <span>•</span>
-  OUTDOOR & LIFESTYLE PRODUCTS
-</div>
+<div class="zv-home">
 
-<header class="header wrap">
+  <div class="zv-topline">
+    YOUR SOURCING PARTNER IN CHINA
+    <span>•</span>
+    OUTDOOR &amp; LIFESTYLE PRODUCTS
+  </div>
 
-  <a class="logo" href="index.html" aria-label="ZEVORA Home">
-    <span class="logo-mark">Z</span>
-    <span>
-      <b>ZEVORA</b>
-      <small>CHINA SOURCING</small>
-    </span>
-  </a>
+  <header class="zv-home-header">
+    <div class="zv-container zv-header-inner">
 
-  <button class="menu-btn" type="button" aria-label="Toggle navigation">
-    ☰
-  </button>
-
-  <nav class="nav" aria-label="Main navigation">
-    <a href="#services">Services</a>
-    <a href="products.html">Products</a>
-    <a href="#process">How it works</a>
-    <a href="#about">About</a>
-    <a class="btn btn-orange" href="#contact">Send an inquiry ↗</a>
-  </nav>
-
-</header>
-
-<main>
-
-  <!-- HERO -->
-
-  <section class="hero wrap">
-
-    <div class="hero-copy">
-
-      <span class="eyebrow">
-        CHINA SOURCING · OUTDOOR PRODUCTS
-      </span>
-
-      <h1>
-        Go further.<br>
-        <em>Source smarter.</em>
-      </h1>
-
-      <p>
-        One sourcing partner. Multiple factories.
-        A simpler way to source outdoor and lifestyle
-        products from China.
-      </p>
-
-      <div class="actions">
-        <a class="btn btn-orange" href="#contact">
-          Start a sourcing inquiry ↗
-        </a>
-
-        <a class="link" href="products.html">
-          Explore products →
-        </a>
-      </div>
-
-      <div class="hero-note">
-        <strong>One point of contact</strong>
-        <span>
-          for product sourcing, supplier coordination
-          and order follow-up.
+      <a class="zv-brand" href="index.html" aria-label="ZEVORA Home">
+        <span class="zv-brand-mark">Z</span>
+        <span class="zv-brand-text">
+          <strong>ZEVORA</strong>
+          <small>CHINA SOURCING</small>
         </span>
-      </div>
-
-    </div>
-
-    <div class="hero-image">
-      <img
-        src="assets/images/banners/home.png"
-        alt="Outdoor products and lifestyle sourcing from China"
-        fetchpriority="high"
-      >
-      <div class="image-caption">
-        DISCOVER MORE POSSIBILITIES
-        <b>↗</b>
-      </div>
-    </div>
-
-  </section>
-
-  <!-- PROOF -->
-
-  <section class="proof wrap">
-
-    <div>
-      <b>01</b>
-      <span>
-        Multi-category<br>
-        <small>sourcing</small>
-      </span>
-    </div>
-
-    <div>
-      <b>02</b>
-      <span>
-        Factory network<br>
-        <small>across China</small>
-      </span>
-    </div>
-
-    <div>
-      <b>03</b>
-      <span>
-        Quality check<br>
-        <small>coordination</small>
-      </span>
-    </div>
-
-    <div>
-      <b>04</b>
-      <span>
-        Order & shipping<br>
-        <small>support</small>
-      </span>
-    </div>
-
-  </section>
-
-  <!-- ABOUT -->
-
-  <section class="section wrap" id="about">
-
-    <div class="section-head">
-      <span class="eyebrow">MORE THAN FINDING PRODUCTS</span>
-
-      <h2>
-        Your China sourcing journey,<br>
-        <em>made more manageable.</em>
-      </h2>
-    </div>
-
-    <p class="section-intro">
-      Working with multiple suppliers can mean more messages,
-      more quotations and more details to manage.
-      ZEVORA helps bring those moving parts together
-      through one sourcing contact.
-    </p>
-
-  </section>
-
-  <!-- SERVICES -->
-
-  <section class="section mint-bg" id="services">
-
-    <div class="wrap">
-
-      <div class="section-head">
-        <span class="eyebrow">WHAT WE DO</span>
-
-        <h2>
-          From first search<br>
-          <em>to final shipment.</em>
-        </h2>
-      </div>
-
-      <div class="service-grid">
-
-        <article>
-          <b>01 / SOURCE</b>
-          <h3>Factory Sourcing</h3>
-          <p>
-            Identify manufacturers and product options
-            that match your requirements.
-          </p>
-        </article>
-
-        <article>
-          <b>02 / DEVELOP</b>
-          <h3>Product Development</h3>
-          <p>
-            Coordinate product details, materials,
-            specifications and customization requests.
-          </p>
-        </article>
-
-        <article>
-          <b>03 / CHECK</b>
-          <h3>Quality Inspection</h3>
-          <p>
-            Communicate quality requirements and
-            coordinate checks with suppliers.
-          </p>
-        </article>
-
-        <article>
-          <b>04 / SHIP</b>
-          <h3>Order & Shipping</h3>
-          <p>
-            Follow up orders and coordinate shipping
-            or consolidation when suitable.
-          </p>
-        </article>
-
-      </div>
-
-    </div>
-
-  </section>
-
-  <!-- CATEGORIES -->
-
-  <section class="section wrap" id="categories">
-
-    <div class="section-head row-head">
-
-      <div>
-        <span class="eyebrow">PRODUCT CATEGORIES</span>
-
-        <h2>
-          Outdoor gear.<br>
-          <em>More ways to explore.</em>
-        </h2>
-      </div>
-
-      <a class="link" href="products.html">
-        View all products →
       </a>
 
-    </div>
+      <button class="menu-btn" type="button" aria-label="Open navigation" aria-expanded="false">
+        ☰
+      </button>
 
-    <div class="category-grid">
-
-      <a href="products.html">
-        <img
-          src="assets/images/products/category-bags-backpacks.jpg"
-          alt="Outdoor backpacks"
-          loading="lazy"
-        >
-        <b>Outdoor Backpacks ↗</b>
-      </a>
-
-      <a href="products.html">
-        <img
-          src="assets/images/products/category-tents-shelters.jpg"
-          alt="Camping tents and shelters"
-          loading="lazy"
-        >
-        <b>Camping & Tents ↗</b>
-      </a>
-
-      <a href="products.html">
-        <img
-          src="assets/images/products/category-outdoor-furniture.jpg"
-          alt="Outdoor furniture"
-          loading="lazy"
-        >
-        <b>Outdoor Furniture ↗</b>
-      </a>
-
-      <a href="products.html">
-        <img
-          src="assets/images/products/category-outdoor-clothes.png"
-          alt="Outdoor apparel"
-          loading="lazy"
-        >
-        <b>Outdoor Apparel ↗</b>
-      </a>
-
-      <a href="products.html">
-        <img
-          src="assets/images/products/category-cookware-tableware.png"
-          alt="Outdoor cooking and tableware"
-          loading="lazy"
-        >
-        <b>Outdoor Cooking ↗</b>
-      </a>
-
-      <a href="products.html">
-        <img
-          src="assets/images/products/category-accessories-apparel.jpg"
-          alt="Outdoor accessories"
-          loading="lazy"
-        >
-        <b>Outdoor Accessories ↗</b>
-      </a>
+      <nav class="nav" aria-label="Main navigation">
+        <a href="#services">Services</a>
+        <a href="products.html">Products</a>
+        <a href="#process">How it works</a>
+        <a href="#about">About</a>
+        <a class="zv-btn" href="#contact">Send an inquiry ↗</a>
+      </nav>
 
     </div>
+  </header>
 
-  </section>
+  <main>
 
-  <!-- PROCESS -->
+    <!-- HERO -->
 
-  <section class="section process mint-bg" id="process">
+    <section class="zv-hero">
+      <div class="zv-container zv-hero-grid">
 
-    <div class="wrap">
+        <div class="zv-hero-copy">
 
-      <span class="eyebrow">HOW IT WORKS</span>
+          <span class="zv-eyebrow">
+            CHINA SOURCING · OUTDOOR PRODUCTS
+          </span>
 
-      <h2>
-        A clearer path<br>
-        <em>from inquiry to order.</em>
-      </h2>
+          <h1>
+            Go further.<br>
+            <em>Source smarter.</em>
+          </h1>
 
-      <div class="steps">
-
-        <article>
-          <b>01</b>
-          <h3>Share requirements</h3>
           <p>
-            Tell us the products, specifications,
-            quantity and destination.
+            One sourcing partner. Multiple factories.
+            A simpler way to source outdoor and lifestyle
+            products from China.
           </p>
-        </article>
 
-        <article>
-          <b>02</b>
-          <h3>Explore factories</h3>
-          <p>
-            We identify possible suppliers and
-            gather product information.
-          </p>
-        </article>
+          <div class="zv-hero-actions">
+            <a class="zv-btn" href="#contact">
+              Start a sourcing inquiry ↗
+            </a>
 
-        <article>
-          <b>03</b>
-          <h3>Review quotations</h3>
-          <p>
-            Compare product options and
-            confirm the details.
-          </p>
-        </article>
+            <a class="zv-text-link" href="products.html">
+              Explore products →
+            </a>
+          </div>
 
-        <article>
-          <b>04</b>
-          <h3>Coordinate orders</h3>
-          <p>
-            Follow up with suppliers, inspection
-            and shipping arrangements.
-          </p>
-        </article>
+          <div class="zv-hero-note">
+            <strong>One point of contact</strong>
+            <span>
+              For product sourcing, supplier coordination
+              and order follow-up.
+            </span>
+          </div>
 
-      </div>
+        </div>
 
-    </div>
-
-  </section>
-
-  <!-- CONTACT -->
-
-  <section class="contact-section" id="contact">
-
-    <div class="wrap contact-grid">
-
-      <div>
-
-        <span class="eyebrow">LET'S START A CONVERSATION</span>
-
-        <h2>
-          Tell us what<br>
-          <em>you're looking for.</em>
-        </h2>
-
-        <p>
-          Share your sourcing requirements.
-          Our team will review your inquiry
-          and get in touch.
-        </p>
-
-        <div class="contact-tip">
-          ✳ &nbsp; One inquiry is all it takes to get started.
+        <div class="zv-hero-visual">
+          <div class="zv-hero-photo">
+            <img
+              src="assets/images/banners/home.png"
+              alt="Outdoor products and lifestyle sourcing"
+              fetchpriority="high"
+            >
+          </div>
+          <div class="zv-hero-caption">
+            DISCOVER MORE POSSIBILITIES ↗
+          </div>
         </div>
 
       </div>
+    </section>
 
-      <form id="inquiry-form" class="inquiry-form">
+    <!-- HIGHLIGHTS -->
 
-        <label>
-          Name *
-          <input
-            name="name"
-            required
-            maxlength="120"
-            autocomplete="name"
-            placeholder="Your name"
-          >
-        </label>
+    <section class="zv-highlights" aria-label="Sourcing capabilities">
+      <div class="zv-container zv-highlight-grid">
 
-        <label>
-          Country *
-          <input
-            name="country"
-            required
-            maxlength="100"
-            autocomplete="country-name"
-            placeholder="Your country"
-          >
-        </label>
+        <div class="zv-highlight">
+          <b>01</b>
+          <span>Multi-category<small>Sourcing</small></span>
+        </div>
 
-        <label>
-          Email *
-          <input
-            name="email"
-            required
-            type="email"
-            maxlength="254"
-            autocomplete="email"
-            placeholder="you@company.com"
-          >
-        </label>
+        <div class="zv-highlight">
+          <b>02</b>
+          <span>Factory Network<small>Across China</small></span>
+        </div>
 
-        <label>
-          Products *
-          <input
-            name="products"
-            required
-            maxlength="500"
-            placeholder="What products are you looking for?"
-          >
-        </label>
+        <div class="zv-highlight">
+          <b>03</b>
+          <span>Quality Check<small>Coordination</small></span>
+        </div>
 
-        <label>
-          Project details
-          <textarea
-            name="project_details"
-            rows="4"
-            maxlength="4000"
-            placeholder="Quantity, specifications, target market or other requirements"
-          ></textarea>
-        </label>
+        <div class="zv-highlight">
+          <b>04</b>
+          <span>Order Support<small>Follow-up &amp; Shipping</small></span>
+        </div>
 
-        <button class="btn btn-orange" type="submit">
-          Submit inquiry ↗
-        </button>
+      </div>
+    </section>
 
-        <p class="form-message" id="form-message">
-          Your details will be sent securely to our sourcing team.
+    <!-- ABOUT -->
+
+    <section class="zv-section" id="about">
+      <div class="zv-container">
+
+        <div class="zv-section-heading">
+          <span class="zv-eyebrow">MORE THAN FINDING PRODUCTS</span>
+          <h2>
+            Your China sourcing journey,<br>
+            <em>made more manageable.</em>
+          </h2>
+        </div>
+
+        <p class="zv-section-intro">
+          Working with multiple suppliers can mean more messages,
+          more quotations and more details to manage.
+          ZEVORA helps bring those moving parts together
+          through one sourcing contact.
         </p>
 
-      </form>
+      </div>
+    </section>
+
+    <!-- SERVICES -->
+
+    <section class="zv-section zv-mint-section" id="services">
+      <div class="zv-container">
+
+        <div class="zv-section-heading">
+          <span class="zv-eyebrow">WHAT WE DO</span>
+          <h2>
+            From first search<br>
+            <em>to final shipment.</em>
+          </h2>
+        </div>
+
+        <div class="zv-service-grid">
+
+          <article class="zv-service-card">
+            <span class="zv-service-number">01 / SOURCE</span>
+            <h3>Factory Sourcing</h3>
+            <p>
+              Identify manufacturers and product options
+              that match your requirements.
+            </p>
+          </article>
+
+          <article class="zv-service-card">
+            <span class="zv-service-number">02 / DEVELOP</span>
+            <h3>Product Development</h3>
+            <p>
+              Coordinate product details, materials,
+              specifications and customization requests.
+            </p>
+          </article>
+
+          <article class="zv-service-card">
+            <span class="zv-service-number">03 / CHECK</span>
+            <h3>Quality Inspection</h3>
+            <p>
+              Communicate quality requirements and
+              coordinate checks with suppliers.
+            </p>
+          </article>
+
+          <article class="zv-service-card">
+            <span class="zv-service-number">04 / SHIP</span>
+            <h3>Order &amp; Shipping</h3>
+            <p>
+              Follow up orders and coordinate shipping
+              or consolidation when suitable.
+            </p>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- CATEGORIES -->
+
+    <section class="zv-section" id="categories">
+      <div class="zv-container">
+
+        <div class="zv-category-heading">
+          <div class="zv-section-heading">
+            <span class="zv-eyebrow">PRODUCT CATEGORIES</span>
+            <h2>
+              Outdoor gear.<br>
+              <em>More ways to explore.</em>
+            </h2>
+          </div>
+
+          <a class="zv-text-link" href="products.html">
+            View all products →
+          </a>
+        </div>
+
+        <div class="zv-category-grid">
+
+          <a class="zv-category-card" href="products.html">
+            <img
+              src="assets/images/products/category-bags-backpacks.jpg"
+              alt="Outdoor backpacks"
+              loading="lazy"
+            >
+            <strong>Bags &amp; Backpacks ↗</strong>
+          </a>
+
+          <a class="zv-category-card" href="products.html">
+            <img
+              src="assets/images/products/category-tents-shelters.jpg"
+              alt="Camping tents and shelters"
+              loading="lazy"
+            >
+            <strong>Camping &amp; Tents ↗</strong>
+          </a>
+
+          <a class="zv-category-card" href="products.html">
+            <img
+              src="assets/images/products/category-outdoor-furniture.jpg"
+              alt="Outdoor furniture"
+              loading="lazy"
+            >
+            <strong>Outdoor Furniture ↗</strong>
+          </a>
+
+          <a class="zv-category-card" href="products.html">
+            <img
+              src="assets/images/products/category-outdoor-clothes.png"
+              alt="Outdoor apparel"
+              loading="lazy"
+            >
+            <strong>Outdoor Apparel ↗</strong>
+          </a>
+
+          <a class="zv-category-card" href="products.html">
+            <img
+              src="assets/images/products/category-cookware-tableware.png"
+              alt="Outdoor cooking and tableware"
+              loading="lazy"
+            >
+            <strong>Outdoor Cooking ↗</strong>
+          </a>
+
+          <a class="zv-category-card" href="products.html">
+            <img
+              src="assets/images/products/category-accessories-apparel.jpg"
+              alt="Outdoor accessories"
+              loading="lazy"
+            >
+            <strong>Outdoor Accessories ↗</strong>
+          </a>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- PROCESS -->
+
+    <section class="zv-section zv-mint-section" id="process">
+      <div class="zv-container">
+
+        <div class="zv-section-heading">
+          <span class="zv-eyebrow">HOW IT WORKS</span>
+          <h2>
+            A clearer path<br>
+            <em>from inquiry to order.</em>
+          </h2>
+        </div>
+
+        <div class="zv-process-grid">
+
+          <article class="zv-process-step">
+            <b>01</b>
+            <h3>Share Requirements</h3>
+            <p>
+              Tell us the products, specifications,
+              quantity and destination.
+            </p>
+          </article>
+
+          <article class="zv-process-step">
+            <b>02</b>
+            <h3>Explore Factories</h3>
+            <p>
+              We identify possible suppliers and
+              gather product information.
+            </p>
+          </article>
+
+          <article class="zv-process-step">
+            <b>03</b>
+            <h3>Review Quotations</h3>
+            <p>
+              Compare product options and
+              confirm the details.
+            </p>
+          </article>
+
+          <article class="zv-process-step">
+            <b>04</b>
+            <h3>Coordinate Orders</h3>
+            <p>
+              Follow up with suppliers, inspection
+              and shipping arrangements.
+            </p>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+
+    <section class="zv-contact" id="contact">
+      <div class="zv-container zv-contact-grid">
+
+        <div class="zv-contact-copy">
+          <span class="zv-eyebrow">LET'S START A CONVERSATION</span>
+
+          <h2>
+            Tell us what<br>
+            <em>you're looking for.</em>
+          </h2>
+
+          <p>
+            Share your sourcing requirements.
+            Our team will review your inquiry
+            and get in touch.
+          </p>
+
+          <div class="zv-contact-tip">
+            ✳ &nbsp; One inquiry is all it takes to get started.
+          </div>
+        </div>
+
+        <form id="inquiry-form" class="zv-inquiry-form">
+
+          <label class="zv-form-field">
+            Name *
+            <input
+              name="name"
+              type="text"
+              required
+              maxlength="120"
+              autocomplete="name"
+              placeholder="Your name"
+            >
+          </label>
+
+          <label class="zv-form-field">
+            Country *
+            <input
+              name="country"
+              type="text"
+              required
+              maxlength="100"
+              autocomplete="country-name"
+              placeholder="Your country"
+            >
+          </label>
+
+          <label class="zv-form-field full">
+            Email *
+            <input
+              name="email"
+              type="email"
+              required
+              maxlength="254"
+              autocomplete="email"
+              placeholder="you@company.com"
+            >
+          </label>
+
+          <label class="zv-form-field full">
+            Products *
+            <input
+              name="products"
+              type="text"
+              required
+              maxlength="500"
+              placeholder="What products are you looking for?"
+            >
+          </label>
+
+          <label class="zv-form-field full">
+            Project Details
+            <textarea
+              name="project_details"
+              rows="4"
+              maxlength="4000"
+              placeholder="Quantity, specifications, target market or other requirements"
+            ></textarea>
+          </label>
+
+          <button class="zv-btn zv-form-submit" type="submit">
+            Submit inquiry ↗
+          </button>
+
+          <p class="zv-form-message" id="form-message">
+            Your details will be sent securely to our sourcing team.
+          </p>
+
+        </form>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+
+  <footer class="zv-footer">
+    <div class="zv-container">
+
+      <div class="zv-footer-main">
+
+        <a class="zv-brand" href="index.html">
+          <span class="zv-brand-mark">Z</span>
+          <span class="zv-brand-text">
+            <strong>ZEVORA</strong>
+            <small>CHINA SOURCING</small>
+          </span>
+        </a>
+
+        <p class="zv-footer-copy">
+          Your China sourcing partner.<br>
+          Multiple products. Coordinated sourcing.
+        </p>
+
+        <a class="zv-footer-top" href="#top">
+          Back to top ↑
+        </a>
+
+      </div>
+
+      <div class="zv-footer-bottom">
+        © <span id="year"></span> ZEVORA CHINA SOURCING
+      </div>
 
     </div>
+  </footer>
 
-  </section>
-
-</main>
-
-<!-- FOOTER -->
-
-<footer class="footer">
-
-  <div class="wrap footer-inner">
-
-    <a class="logo" href="index.html">
-      <span class="logo-mark">Z</span>
-      <span>
-        <b>ZEVORA</b>
-        <small>CHINA SOURCING</small>
-      </span>
-    </a>
-
-    <p>
-      Your China sourcing partner.<br>
-      Multiple products. Coordinated sourcing.
-    </p>
-
-    <a href="#top">Back to top ↑</a>
-
-  </div>
-
-  <div class="wrap footer-bottom">
-    © <span id="year"></span> ZEVORA CHINA SOURCING
-  </div>
-
-</footer>
+</div>
 
 </body>
 </html>
