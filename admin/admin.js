@@ -524,222 +524,136 @@ function injectAdminStyles() {
 ======================================== */
 
 function injectModalStyles() {
-  if ($("#zevora-modal-styles")) return;
+  if (document.getElementById("zevora-modal-styles")) return;
 
   const style = document.createElement("style");
   style.id = "zevora-modal-styles";
 
   style.textContent = `
     .zevora-modal {
-      position:fixed;
-      inset:0;
-      z-index:9999;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      padding:20px;
-      background:rgba(25,42,31,.56);
-      backdrop-filter:blur(4px);
-      overflow-y:auto;
-      animation:zModalFade .2s ease;
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(20, 35, 28, 0.48);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .zevora-modal-card {
-      position:relative;
-      width:min(650px,100%);
-      max-height:calc(100vh - 40px);
-      display:flex;
-      flex-direction:column;
-      overflow:hidden;
-      background:#fff;
-      border-radius:18px;
-      box-shadow:0 22px 70px rgba(20,40,25,.2);
-      animation:zModalUp .22s ease;
+      width: min(720px, 100%);
+      max-height: calc(100vh - 40px);
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+      margin: auto;
     }
 
     .zevora-modal-header {
-      flex:0 0 auto;
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:15px;
-      padding:20px 24px;
-      background:#fff;
-      border-bottom:1px solid #edf1ed;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 26px;
+      border-bottom: 1px solid #e8eee8;
+      background: #ffffff;
     }
 
     .zevora-modal-header h2 {
-      margin:0;
-      color:#294a36;
-      font-size:20px;
-      font-weight:750;
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      color: #254536;
     }
 
     .zevora-modal-body {
-      padding:22px 24px;
-      overflow-y:auto;
-      overscroll-behavior:contain;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 24px 26px;
     }
 
     .zevora-modal-footer {
-      flex:0 0 auto;
-      display:flex;
-      justify-content:flex-end;
-      gap:10px;
-      padding:15px 24px;
-      background:#fff;
-      border-top:1px solid #edf1ed;
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 26px;
+      border-top: 1px solid #e8eee8;
+      background: #ffffff;
+    }
+
+    .z-modal-close,
+    .z-modal-cancel,
+    .z-modal-save {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .z-modal-close {
-      width:36px;
-      height:36px;
-      flex:0 0 36px;
-      display:grid;
-      place-items:center;
-      padding:0;
-      border:1px solid #e5ebe5;
-      border-radius:50%;
-      background:#f5f8f5;
-      color:#607265;
-      font-size:20px;
-      cursor:pointer;
-      transition:all .2s ease;
-    }
-
-    .z-modal-close:hover {
-      color:#fff;
-      background:#477d5b;
-      border-color:#477d5b;
-      transform:rotate(90deg);
+      padding: 6px 10px;
+      background: transparent;
+      color: #64746a;
+      font-size: 22px;
     }
 
     .z-modal-cancel {
-      min-height:39px;
-      padding:9px 18px;
-      border:1px solid #dfe8df;
-      border-radius:9px;
-      background:#f5f8f5;
-      color:#526b5a;
-      font-weight:700;
-      cursor:pointer;
+      background: #edf2ed;
+      color: #40594a;
     }
 
     .z-modal-save {
-      min-height:39px;
-      padding:9px 22px;
-      border:1px solid #477d5b;
-      border-radius:9px;
-      background:#477d5b;
-      color:#fff;
-      font-weight:700;
-      cursor:pointer;
+      background: #315d46;
+      color: #ffffff;
     }
 
-    .z-modal-save:hover {
-      background:#356847;
+    .z-modal-save:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
     }
 
-    .z-modal-cancel:hover {
-      background:#eaf1ea;
-    }
-
-    .z-modal-save:disabled,
-    .z-modal-cancel:disabled {
-      opacity:.55;
-      cursor:not-allowed;
-    }
-
-    .zevora-modal input:not([type="checkbox"]):not([type="file"]),
-    .zevora-modal textarea,
-    .zevora-modal select {
-      min-height:40px;
-      padding:10px 12px;
-      border:1px solid #dce6dd;
-      border-radius:8px;
-      background:#fff;
-      color:#304d3c;
-      font:inherit;
-      font-size:13px;
-    }
-
-    .zevora-modal textarea {
-      min-height:90px;
-      resize:vertical;
-    }
-
-    .zevora-modal input:focus,
-    .zevora-modal textarea:focus,
-    .zevora-modal select:focus {
-      outline:none;
-      border-color:#6c9b78;
-      box-shadow:0 0 0 3px rgba(71,125,91,.12);
-    }
-
-    .zevora-modal [data-quote-info] {
-      padding:12px;
-      margin-bottom:16px;
-      background:#edf6ed;
-      border-radius:10px;
-      color:#45654d;
-      font-size:13px;
-    }
-
-    @keyframes zModalFade {
-      from { opacity:0; }
-      to { opacity:1; }
-    }
-
-    @keyframes zModalUp {
-      from {
-        opacity:0;
-        transform:translateY(12px);
-      }
-      to {
-        opacity:1;
-        transform:translateY(0);
-      }
-    }
-
-    @media(max-width:600px) {
+    @media (max-width: 600px) {
       .zevora-modal {
-        align-items:flex-end;
-        padding:0;
+        padding: 10px;
+        align-items: center;
       }
 
       .zevora-modal-card {
-        width:100%;
-        max-height:92vh;
-        border-radius:20px 20px 0 0;
+        width: 100%;
+        max-height: calc(100vh - 20px);
+        border-radius: 16px;
       }
 
       .zevora-modal-header {
-        padding:17px 18px;
+        padding: 17px 18px;
       }
 
       .zevora-modal-body {
-        padding:18px;
+        padding: 18px;
       }
 
       .zevora-modal-footer {
-        padding:13px 18px;
-      }
-
-      .z-modal-cancel,
-      .z-modal-save {
-        flex:1;
-      }
-    }
-
-    @media(prefers-reduced-motion:reduce) {
-      .zevora-modal,
-      .zevora-modal-card {
-        animation:none;
+        padding: 14px 18px;
       }
     }
   `;
 
   document.head.appendChild(style);
+}
 }
 
 /* ========================================
