@@ -29,7 +29,7 @@ const tables = {
 
   customers: {
     title: "Customers",
-    cols: ["name", "country", "email", "company_name", "whatsapp", "phone"],
+    cols: ["customer_no", "name", "country", "email", "company_name", "whatsapp"],
     fields: [
       ["name", "Name", "text", 1],
       ["country", "Country", "text", 1],
@@ -71,7 +71,7 @@ const tables = {
 
   suppliers: {
     title: "Suppliers",
-    cols: ["name", "country", "contact_name", "email", "status"],
+    cols: ["supplier_no", "name", "country", "contact_name", "email", "status"],
     fields: [
       ["name", "Supplier / factory", "text", 1],
       ["country", "Country", "text"],
@@ -83,44 +83,11 @@ const tables = {
       ["address", "Address", "textarea"],
       ["website", "Website", "url"],
       ["notes", "Notes", "textarea"],
-      ["status", "Status", "select", 0,
-        ["active", "inactive", "potential"]
-      ]
-    ]
-  },
-
-  quotations: {
-    title: "Quotations",
-    cols: ["quote_no", "customer_id", "status", "currency", "valid_until"],
-    fields: [
-      ["customer_id", "Customer", "customer_select", 1],
-      ["inquiry_id", "Inquiry", "inquiry_select"],
-      ["status", "Status", "select", 1,
-        ["draft", "sent", "accepted", "rejected", "expired"]
-      ],
-      ["currency", "Currency", "text"],
-      ["valid_until", "Valid until", "date"],
-      ["notes", "Notes", "textarea"]
-    ]
-  },
-
-  quotation_items: {
-    title: "Quotation Items",
-    cols: [
-      "quotation_id",
-      "product_id",
-      "description",
-      "quantity",
-      "unit_price",
-      "supplier_cost"
-    ],
-    fields: [
-      ["quotation_id", "Quotation", "quotation_select", 1],
-      ["product_id", "Product", "product_select"],
-      ["description", "Description", "textarea", 1],
-      ["quantity", "Quantity", "number", 1],
-      ["unit_price", "Customer unit price", "number", 1],
-      ["supplier_cost", "Internal supplier cost", "number"]
+      ["status", "Status", "select", 1, [
+        "potential",
+        "active",
+        "inactive"
+      ]]
     ]
   },
 
@@ -136,7 +103,6 @@ const tables = {
     fields: [
       ["order_no", "Order number", "text", 1],
       ["customer_id", "Customer", "customer_select", 1],
-      ["quotation_id", "Quotation", "quotation_select"],
       ["status", "Status", "select", 1, [
         "pending",
         "confirmed",
@@ -152,7 +118,52 @@ const tables = {
       ["tracking_no", "Tracking number", "text"],
       ["notes", "Notes", "textarea"]
     ]
+  },
+
+  documents: {
+    title: "Documents",
+    cols: [
+      "document_no",
+      "document_type",
+      "customer_name",
+      "document_date",
+      "currency",
+      "total",
+      "status"
+    ],
+    fields: [
+      ["document_type", "Document Type", "select", 1,
+        ["QUO", "PI", "CI", "PL"]
+      ],
+      ["customer_id", "Customer", "customer_select"],
+      ["customer_name", "Buyer / Customer Name", "text", 1],
+      ["document_date", "Document Date", "date", 1],
+      ["valid_until", "Valid Until", "date"],
+      ["due_date", "Due Date", "date"],
+      ["currency", "Currency", "select", 1,
+        ["USD", "EUR", "GBP", "AUD", "CAD", "CNY"]
+      ],
+      ["status", "Status", "select", 1,
+        ["Draft", "Sent", "Confirmed", "Paid", "Cancelled"]
+      ],
+      ["subtotal", "Subtotal", "number"],
+      ["discount", "Discount", "number"],
+      ["shipping", "Shipping", "number"],
+      ["other_charges", "Other Charges", "number"],
+      ["total", "Total", "number"],
+      ["payment_terms", "Payment Terms", "textarea"],
+      ["incoterms", "Incoterms", "text"],
+      ["port_of_loading", "Port of Loading", "text"],
+      ["destination", "Destination", "text"],
+      ["seller_info", "Seller Information (JSON)", "json"],
+      ["buyer_info", "Buyer Information (JSON)", "json"],
+      ["shipping_info", "Shipping Information (JSON)", "json"],
+      ["items", "Product Items (JSON)", "json"],
+      ["extra_data", "Additional Information (JSON)", "json"],
+      ["remarks", "Remarks", "textarea"]
+    ]
   }
+
 };
 
 /* ========================================
@@ -1493,8 +1504,6 @@ async function loadCustomers() {
 }
 
 async function loadForeignOptions(type) {
-  let query;
-
   if (type === "customer_select") {
     const rows = await loadCustomers();
 
@@ -1505,6 +1514,9 @@ async function loadForeignOptions(type) {
         `${row.email ? " — " + row.email : ""}`
     }));
   }
+
+  return [];
+}
 
   if (type === "supplier_select") {
     query = sb
@@ -1576,44 +1588,69 @@ async function loadForeignOptions(type) {
 function createField(field, value) {
   const [key, label, type, required, options] = field;
 
-  const safeValue = value ?? "";
+  let safeValue = value ?? "";
+
+  if (current === "suppliers" && key === "status" && !safeValue) {
+    safeValue = "potential";
+  }
+
+  if (current === "documents" && type === "json" && !safeValue) {
+    if (key === "items") safeValue = "[]";
+    else safeValue = "{}";
+  }
 
   let control = "";
 
   if (type === "images") {
-    let images = [];
-
-    if (Array.isArray(safeValue)) {
-      images = safeValue;
-
-    } else if (
-      typeof safeValue === "string" &&
-      safeValue.trim()
-    ) {
-      try {
-        const parsed = JSON.parse(safeValue);
-
-        images = Array.isArray(parsed)
-          ? parsed
-          : safeValue
-              .split(/\n|,/)
-              .map(item => item.trim())
-              .filter(Boolean);
-
-      } catch {
-        images = safeValue
-          .split(/\n|,/)
-          .map(item => item.trim())
-          .filter(Boolean);
-      }
-    }
+    let images = Array.isArray(safeValue) ? safeValue : [];
 
     control = `
-      <input
-        type="hidden"
+      <input type="hidden"
         name="${esc(key)}"
-        value="${esc(JSON.stringify(images))}"
-      >
+        value="${esc(JSON.stringify(images))}">
+    `;
+
+    if (type === "json") {
+  try {
+    obj[key] = JSON.parse(value);
+  } catch {
+    throw new Error(`${label}: Invalid JSON format.`);
+  }
+
+} else if (type === "images") {
+  try {
+    const parsed = JSON.parse(value);
+    obj[key] = Array.isArray(parsed) ? parsed : [];
+  } catch {
+    obj[key] = [];
+  }
+
+} else {
+  obj[key] = value;
+}
+     
+  } else if (type === "json") {
+    const jsonText = typeof safeValue === "string"
+      ? safeValue
+      : JSON.stringify(safeValue, null, 2);
+
+    control = `
+      <textarea
+        name="${esc(key)}"
+        rows="7"
+        ${required ? "required" : ""}
+        spellcheck="false"
+        style="
+          width:100%;
+          box-sizing:border-box;
+          font-family:monospace;
+          font-size:12px;
+          background:#f7faf7;
+        "
+      >${esc(jsonText)}</textarea>
+      <small style="display:block;color:#829087;margin-top:5px">
+        Enter valid JSON format.
+      </small>
     `;
 
   } else if (type === "textarea") {
@@ -1633,57 +1670,35 @@ function createField(field, value) {
         ${required ? "required" : ""}
         style="width:100%;box-sizing:border-box"
       >
-
-        <option value="">
-          Select ${esc(label)}
-        </option>
-
+        <option value="">Select ${esc(label)}</option>
         ${(options || []).map(option => `
-          <option
-            value="${esc(option)}"
-            ${String(safeValue) === option ? "selected" : ""}
-          >
+          <option value="${esc(option)}"
+            ${String(safeValue) === option ? "selected" : ""}>
             ${esc(option)}
           </option>
         `).join("")}
-
       </select>
     `;
 
   } else if (type === "checkbox") {
     control = `
-      <label style="
-        display:flex;
-        align-items:center;
-        gap:8px;
-      ">
-        <input
-          type="checkbox"
-          name="${esc(key)}"
-          ${safeValue ? "checked" : ""}
-        >
-
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" name="${esc(key)}"
+          ${safeValue ? "checked" : ""}>
         <span>${esc(label)}</span>
       </label>
     `;
 
-  } else if ([
-    "customer_select",
-    "supplier_select",
-    "product_select",
-    "inquiry_select",
-    "quotation_select"
-  ].includes(type)) {
-
+  } else if (type === "customer_select") {
     control = `
       <select
         name="${esc(key)}"
-        ${required ? "required" : ""}
-        data-foreign-select="${esc(type)}"
+        data-foreign-select="customer_select"
         data-current-value="${esc(safeValue)}"
+        ${required ? "required" : ""}
         style="width:100%;box-sizing:border-box"
       >
-        <option value="">Loading...</option>
+        <option value="">Loading customers...</option>
       </select>
     `;
 
@@ -1707,17 +1722,11 @@ function createField(field, value) {
       font-size:13px;
       font-weight:600;
     ">
-
-      <span style="
-        display:block;
-        margin-bottom:6px;
-      ">
+      <span style="display:block;margin-bottom:6px">
         ${esc(label)}
         ${required ? '<span style="color:#c33">*</span>' : ""}
       </span>
-
       ${control}
-
     </label>
   `;
 }
@@ -2368,9 +2377,32 @@ async function openEditor(row, config) {
         let value = formData.get(key);
 
         if (value === null || value === "") {
-          obj[key] = null;
-          continue;
-        }
+
+  if (tableName === "suppliers" && key === "status") {
+    obj[key] = "potential";
+    continue;
+  }
+
+  if (tableName === "documents") {
+    if (["subtotal", "discount", "shipping", "other_charges", "total"].includes(key)) {
+      obj[key] = 0;
+      continue;
+    }
+
+    if (key === "currency") {
+      obj[key] = "USD";
+      continue;
+    }
+
+    if (key === "status") {
+      obj[key] = "Draft";
+      continue;
+    }
+  }
+
+  obj[key] = null;
+  continue;
+}
 
         if (type === "number") {
           value = Number(value);
