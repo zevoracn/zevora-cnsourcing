@@ -46,8 +46,15 @@ const tables = {
   },
 
   products: {
-    title: "Products",
-    cols: ["name", "category", "is_published", "created_at"],
+  title: "Products",
+  cols: ["product_code", "name", "category", "is_published", "created_at"],
+  labels: {
+    product_code: "Product ID",
+    name: "Product Name",
+    category: "Category",
+    is_published: "Published",
+    created_at: "Upload Date"
+  },
     fields: [
       ["name", "Product name", "text", 1],
       ["slug", "Slug (optional)", "text"],
@@ -263,6 +270,16 @@ function dateValue(value) {
   if (Number.isNaN(date.getTime())) {
     return format(value);
   }
+
+  return date.toLocaleString("en-GB", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
+  });
+}
 
   return date.toLocaleDateString();
 }
@@ -1273,7 +1290,27 @@ async function renderTable(area, tableName) {
             Manage ${esc(config.title.toLowerCase())}.
           </p>
         </div>
-
+        ${
+  tableName === "products"
+    ? `
+      <input
+        type="search"
+        id="product-admin-search"
+        placeholder="Search Product ID or name..."
+        autocomplete="off"
+        style="
+          min-width:240px;
+          padding:11px 14px;
+          border:1px solid #dce7de;
+          border-radius:9px;
+          font:inherit;
+          font-size:12px;
+          outline:none;
+        "
+      >
+    `
+    : ""
+}
         <div class="zevora-toolbar-actions">
 
           <button
@@ -1335,7 +1372,27 @@ async function renderTable(area, tableName) {
   try {
     currentRows = await loadRows(tableName);
 
-    drawRows(config, currentRows);
+if (tableName === "products") {
+  const searchInput = area.querySelector("#product-admin-search");
+
+  searchInput?.addEventListener("input", () => {
+    const query = searchInput.value.trim().toLowerCase();
+
+    const filteredRows = currentRows.filter(row => {
+      const searchText = [
+        row.product_code,
+        row.name,
+        row.category
+      ].join(" ").toLowerCase();
+
+      return searchText.includes(query);
+    });
+
+    drawRows(config, filteredRows);
+  });
+}
+
+drawRows(config, currentRows);
 
   } catch (error) {
     console.error(
@@ -1405,13 +1462,15 @@ function drawRows(config, rows) {
     const cells = columns.map(key => {
       let value = row[key];
 
-      if (value === null || value === undefined || value === "") {
-        value = "—";
-      } else if (typeof value === "boolean") {
-        value = value ? "Yes" : "No";
-      } else if (typeof value === "object") {
-        value = JSON.stringify(value);
-      }
+if (key === "created_at" && value) {
+  value = dateValue(value);
+} else if (value === null || value === undefined || value === "") {
+  value = "—";
+} else if (typeof value === "boolean") {
+  value = value ? "Yes" : "No";
+} else if (typeof value === "object") {
+  value = JSON.stringify(value);
+}
 
       return `
         <td>
