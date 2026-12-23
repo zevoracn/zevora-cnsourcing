@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#f5f7f3">
+  <title>ZEVORA | Business Management</title>
+  <link rel="stylesheet" href="../assets/css/site.css">
+  <link rel="stylesheet" href="admin.css">
+  <script type="module" src="admin.js"></script>
+</head>
+<body class="zv-admin-body">
+  <section id="login-panel" class="zv-login-shell">
+    <div class="zv-login-card">
+      <a class="zv-brand" href="../index.html" aria-label="ZEVORA home">
+        <span class="zv-brand-mark">Z</span>
+        <span class="zv-brand-copy"><strong>ZEVORA</strong><small>BUSINESS MANAGEMENT</small></span>
+      </a>
+      <div class="zv-login-intro">
+        <span class="zv-eyebrow">PRIVATE WORKSPACE</span>
+        <h1>Welcome back.</h1>
+        <p>Sign in to manage your sourcing operations.</p>
+      </div>
+      <form id="login-form" class="zv-form-stack">
+        <label>Email address<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="zv-btn zv-btn-primary" type="submit">Sign in <span>↗</span></button>
+        <p id="login-message" class="zv-message" role="alert"></p>
+      </form>
+    </div>
+    <p class="zv-login-foot">ZEVORA CHINA SOURCING · INTERNAL USE ONLY</p>
+  </section>
+
+  <div id="app" class="zv-app" hidden>
+    <aside class="zv-sidebar">
+      <a class="zv-brand" href="#dashboard" aria-label="ZEVORA dashboard">
+        <span class="zv-brand-mark">Z</span>
+        <span class="zv-brand-copy"><strong>ZEVORA</strong><small>OPERATIONS</small></span>
+      </a>
+      <div class="zv-side-label">WORKSPACE</div>
+      <nav id="side-nav" class="zv-nav" aria-label="Main navigation">
+        <button type="button" data-view="dashboard" class="active"><span class="zv-nav-icon">◫</span>Overview</button>
+        <button type="button" data-view="customers"><span class="zv-nav-icon">◎</span>Customers</button>
+        <button type="button" data-view="products"><span class="zv-nav-icon">▦</span>Products</button>
+        <button type="button" data-view="suppliers"><span class="zv-nav-icon">▤</span>Suppliers</button>
+        <button type="button" data-view="documents"><span class="zv-nav-icon">▧</span>Documents</button>
+      </nav>
+      <div class="zv-sidebar-bottom">
+        <div class="zv-user-card"><span class="zv-avatar">Z</span><span><strong id="sidebar-user-name">ZEVORA Team</strong><small id="sidebar-user-role">Staff</small></span></div>
+        <button id="sign-out" class="zv-signout" type="button">Sign out <span>↗</span></button>
+      </div>
+    </aside>
+
+    <main class="zv-main">
+      <header class="zv-topbar">
+        <div><span class="zv-eyebrow">YOUR WORKSPACE</span><h1 id="view-title">Overview</h1></div>
+        <div class="zv-topbar-right"><span class="zv-live-dot"></span><span id="user-email"></span></div>
+      </header>
+      <section id="view-content" class="zv-content" aria-live="polite"></section>
+      <footer class="zv-footer">ZEVORA CHINA SOURCING <span>·</span> BUSINESS MANAGEMENT</footer>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+</body>
+</html>
