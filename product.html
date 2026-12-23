@@ -6,10 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#F7F5EE">
 
-  <title>Outdoor Products | ZEVORA China Sourcing</title>
-  <meta name="description" content="Explore outdoor and lifestyle products sourced through ZEVORA's China supplier network.">
+  <title>Product Details | ZEVORA China Sourcing</title>
+  <meta name="description" content="Explore outdoor and lifestyle product details from ZEVORA China Sourcing.">
   <meta name="robots" content="index,follow">
-  <link rel="canonical" href="https://zevoracn.github.io/zevora-cnsourcing/products.html">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +18,7 @@
   <script type="module" src="assets/js/site.js"></script>
 
   <style>
-    .zv-catalog {
+    .zv-detail {
       --green: #244B3D;
       --mint: #B9DCCB;
       --mint-dark: #4F8F78;
@@ -29,37 +28,38 @@
       --ink: #263E34;
       --muted: #68766E;
       --line: #DFE8E1;
+      min-height: 65vh;
+      padding-bottom: 75px;
       color: var(--ink);
       font-family: "DM Sans", Arial, sans-serif;
-      min-height: 70vh;
     }
 
-    .zv-catalog *,
-    .zv-catalog *::before,
-    .zv-catalog *::after {
+    .zv-detail *,
+    .zv-detail *::before,
+    .zv-detail *::after {
       box-sizing: border-box;
     }
 
-    .zv-catalog a {
+    .zv-detail a {
       color: inherit;
       text-decoration: none;
     }
 
-    .zv-catalog .container {
+    .zv-detail-container {
       width: min(1160px, calc(100% - 48px));
       margin: 0 auto;
     }
 
     /* HEADER */
 
-    .zv-catalog-header {
+    .zv-detail-header {
       position: relative;
       z-index: 20;
       background: var(--paper);
       border-bottom: 1px solid var(--line);
     }
 
-    .zv-catalog-header .header-inner {
+    .zv-detail-header .header-inner {
       min-height: 80px;
       display: flex;
       align-items: center;
@@ -67,14 +67,13 @@
       gap: 25px;
     }
 
-    .zv-catalog-header .brand {
+    .zv-detail-header .brand {
       display: inline-flex;
       align-items: center;
       gap: 11px;
-      flex-shrink: 0;
     }
 
-    .zv-catalog-header .brand-mark {
+    .zv-detail-header .brand-mark {
       width: 43px;
       height: 43px;
       display: grid;
@@ -85,25 +84,25 @@
       font: 800 25px "Manrope", sans-serif;
     }
 
-    .zv-catalog-header .brand-word {
+    .zv-detail-header .brand-word {
       display: flex;
       flex-direction: column;
       line-height: 1.1;
     }
 
-    .zv-catalog-header .brand-word strong {
+    .zv-detail-header .brand-word strong {
       font: 800 17px "Manrope", sans-serif;
       letter-spacing: .08em;
     }
 
-    .zv-catalog-header .brand-word small {
+    .zv-detail-header .brand-word small {
       margin-top: 5px;
       font-size: 8px;
       font-weight: 800;
       letter-spacing: .18em;
     }
 
-    .zv-catalog-header .nav {
+    .zv-detail-header .nav {
       display: flex;
       align-items: center;
       gap: 27px;
@@ -111,15 +110,7 @@
       font-weight: 700;
     }
 
-    .zv-catalog-header .nav a {
-      text-decoration: none;
-    }
-
-    .zv-catalog-header .nav a.active {
-      color: var(--mint-dark);
-    }
-
-    .zv-catalog-header .nav-cta {
+    .zv-detail-header .nav-cta {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -131,7 +122,7 @@
       white-space: nowrap;
     }
 
-    .zv-catalog-header .menu-btn {
+    .zv-detail-header .menu-btn {
       display: none;
       border: 0;
       background: transparent;
@@ -140,167 +131,85 @@
       cursor: pointer;
     }
 
-    /* HERO */
+    /* BREADCRUMB */
 
-    .zv-catalog-hero {
-      position: relative;
-      min-height: 280px;
+    .zv-detail-breadcrumbs {
       display: flex;
       align-items: center;
-      overflow: hidden;
-      background: #E8F1E9;
-    }
-
-    .zv-catalog-hero::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(
-          90deg,
-          rgba(232,241,233,.98) 0%,
-          rgba(232,241,233,.92) 43%,
-          rgba(232,241,233,.25) 100%
-        ),
-        url("assets/images/banners/home.png") center 55% / cover no-repeat;
-    }
-
-    .zv-catalog-hero-inner {
-      position: relative;
-      z-index: 1;
-      width: min(1160px, calc(100% - 48px));
-      margin: 0 auto;
-      padding: 50px 0;
-    }
-
-    .zv-catalog-eyebrow {
-      color: var(--mint-dark);
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: .2em;
-    }
-
-    .zv-catalog-hero h1 {
-      margin: 13px 0 12px;
-      color: var(--green);
-      font: 800 clamp(36px, 5vw, 57px)/1.12 "Manrope", sans-serif;
-      letter-spacing: -.045em;
-    }
-
-    .zv-catalog-hero p {
-      max-width: 540px;
-      margin: 0;
-      color: #53665C;
-      font-size: 14px;
-      line-height: 1.9;
-    }
-
-    /* PRODUCT LIST */
-
-    .zv-catalog-main {
-      padding: 48px 0 85px;
-      background: var(--cream);
-    }
-
-    .zv-catalog-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 15px;
-      margin-bottom: 18px;
-    }
-
-    .zv-catalog-search {
-      width: min(100%, 470px);
-      height: 49px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 16px;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 11px;
-    }
-
-    .zv-catalog-search span {
-      color: var(--mint-dark);
-      font-size: 23px;
-    }
-
-    .zv-catalog-search input {
-      width: 100%;
-      height: 100%;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: var(--ink);
-      font: 13px "DM Sans", sans-serif;
-    }
-
-    .zv-catalog-filter {
-      width: min(240px, 100%);
-      height: 49px;
-      padding: 0 13px;
-      border: 1px solid var(--line);
-      border-radius: 11px;
-      outline: 0;
-      background: #fff;
-      color: var(--ink);
-      font: 700 12px "DM Sans", sans-serif;
-    }
-
-    .zv-catalog-search:focus-within,
-    .zv-catalog-filter:focus {
-      border-color: var(--mint-dark);
-      box-shadow: 0 0 0 3px rgba(185,220,203,.3);
-    }
-
-    .zv-catalog-status {
-      min-height: 22px;
-      margin-bottom: 17px;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 27px 0 24px;
       color: var(--muted);
       font-size: 11px;
     }
 
-    .zv-catalog-status[hidden] {
-      display: none;
+    .zv-detail-breadcrumbs a:hover {
+      color: var(--mint-dark);
     }
 
-    .zv-catalog-status.is-error {
-      color: #A33;
+    .zv-detail-breadcrumbs span:last-child {
+      color: var(--green);
+      font-weight: 700;
     }
 
-    .zv-catalog .product-grid {
+    /* DETAIL LOADING */
+
+    .zv-detail #product-detail {
+      min-height: 420px;
+    }
+
+    .zv-detail #product-detail.is-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+
+    .zv-detail .detail-loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 15px;
+      min-height: 300px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .zv-detail .detail-loading-spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid var(--line);
+      border-top-color: var(--mint-dark);
+      border-radius: 50%;
+      animation: zv-spin .8s linear infinite;
+    }
+
+    @keyframes zv-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* DETAIL LAYOUT */
+
+    .zv-detail .detail-layout {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 22px;
-      align-items: stretch;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+      align-items: start;
+      gap: 55px;
+      padding: 28px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 8px 28px rgba(38,62,52,.045);
     }
 
-    .zv-catalog .product-card {
+    .zv-detail .detail-gallery-column {
       min-width: 0;
-      overflow: hidden;
-      background: #fff;
-      border: 1px solid rgba(223,232,225,.9);
-      border-radius: 13px;
-      box-shadow: 0 4px 16px rgba(38,62,52,.045);
-      transition: transform .2s ease, box-shadow .2s ease;
     }
 
-    .zv-catalog .product-card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 12px 25px rgba(38,62,52,.09);
-    }
-
-    .zv-catalog .product-card-link {
-      display: block;
-      height: 100%;
-      color: inherit;
-      text-decoration: none;
-    }
-
-    .zv-catalog .product-image {
-      position: relative;
+    .zv-detail .detail-main-image {
       width: 100%;
       aspect-ratio: 1 / 1;
       display: flex;
@@ -308,156 +217,290 @@
       justify-content: center;
       overflow: hidden;
       background: #fff;
+      border: 1px solid #EEF1ED;
+      border-radius: 11px;
     }
 
-    .zv-catalog .product-image img {
+    .zv-detail .detail-main-image img {
+      display: block;
       width: 100%;
       height: 100%;
-      padding: 12px;
+      padding: 18px;
       object-fit: contain;
-      transition: transform .3s ease;
     }
 
-    .zv-catalog .product-card:hover .product-image img {
-      transform: scale(1.045);
-    }
-
-    .zv-catalog .image-fallback {
+    .zv-detail .detail-image-fallback {
       display: grid;
       place-items: center;
       width: 100%;
       height: 100%;
-      color: #9BAAA1;
-      font: 800 18px "Manrope", sans-serif;
-      letter-spacing: .1em;
+      min-height: 300px;
+      color: #9AA69E;
+      font-size: 13px;
     }
 
-    .zv-catalog .product-card-copy {
-      min-height: 112px;
-      padding: 15px 15px 17px;
-      border-top: 1px solid #F0F2EE;
+    /* THUMBNAILS */
+
+    .zv-detail .detail-thumbnails {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 13px;
     }
 
-    .zv-catalog .product-card-category {
-      display: block;
-      margin-bottom: 7px;
+    .zv-detail .detail-thumbnail {
+      width: 76px;
+      height: 76px;
+      padding: 4px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .zv-detail .detail-thumbnail.active {
+      border: 2px solid var(--mint-dark);
+    }
+
+    .zv-detail .detail-thumbnail img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* PRODUCT INFORMATION */
+
+    .zv-detail .detail-copy {
+      min-width: 0;
+      padding: 8px 3px;
+    }
+
+    .zv-detail .detail-category {
+      display: inline-block;
       color: var(--mint-dark);
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 800;
-      letter-spacing: .09em;
+      letter-spacing: .16em;
       text-transform: uppercase;
     }
 
-    .zv-catalog .product-card-copy h2 {
-      margin: 0;
+    .zv-detail .detail-product-code {
+      display: block;
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .04em;
+    }
+
+    .zv-detail .detail-copy h1 {
+      margin: 13px 0 17px;
       color: var(--green);
-      font: 700 13px/1.55 "Manrope", sans-serif;
+      font: 800 clamp(27px, 3.2vw, 39px)/1.2 "Manrope", sans-serif;
+      letter-spacing: -.035em;
       overflow-wrap: anywhere;
     }
 
-    .zv-catalog .product-card-link-label {
-      display: inline-block;
-      margin-top: 10px;
+    .zv-detail .detail-description {
+      margin: 0;
       color: var(--muted);
-      font-size: 10px;
-      font-weight: 700;
+      font-size: 13px;
+      line-height: 1.9;
+      white-space: pre-line;
     }
 
-    .zv-catalog .catalog-empty {
-      grid-column: 1 / -1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 9px;
-      padding: 55px 20px;
-      background: #fff;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      text-align: center;
+    .zv-detail .detail-accent {
+      width: 48px;
+      height: 3px;
+      margin: 24px 0;
+      border-radius: 5px;
+      background: var(--orange);
     }
 
-    .zv-catalog .catalog-empty strong {
+    .zv-detail .detail-information {
+      max-height: 430px;
+      overflow-y: auto;
+      padding-right: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--mint) transparent;
+    }
+
+    .zv-detail .detail-info-row {
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr);
+      gap: 12px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .zv-detail .detail-info-icon {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #EAF2EB;
+      color: var(--mint-dark);
+      font-size: 15px;
+    }
+
+    .zv-detail .detail-info-row h2 {
+      margin: 3px 0 8px;
       color: var(--green);
-      font: 700 16px "Manrope", sans-serif;
+      font: 800 12px "Manrope", sans-serif;
     }
 
-    .zv-catalog .catalog-empty span {
-      max-width: 440px;
+    .zv-detail .detail-info-row ul {
+      margin: 0;
+      padding-left: 17px;
       color: var(--muted);
       font-size: 12px;
+      line-height: 1.9;
+    }
+
+    .zv-detail .detail-muted {
+      margin: 0;
+      color: #98A39C;
+      font-size: 11px;
+    }
+
+    .zv-detail .detail-inquiry {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      margin-top: 27px;
+      padding: 13px 22px;
+      border-radius: 999px;
+      background: var(--orange);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      transition: background .2s ease, transform .2s ease;
+    }
+
+    .zv-detail .detail-inquiry:hover {
+      background: #EB913B;
+      transform: translateY(-2px);
+    }
+
+    .zv-detail .detail-note {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 10px;
       line-height: 1.7;
     }
 
-    .zv-catalog .catalog-error strong {
+    /* ERROR / EMPTY */
+
+    .zv-detail .catalog-empty {
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      gap: 12px;
+      padding: 65px 25px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      text-align: center;
+    }
+
+    .zv-detail .catalog-empty strong {
+      color: var(--green);
+      font: 800 17px "Manrope", sans-serif;
+    }
+
+    .zv-detail .catalog-empty span {
+      max-width: 450px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .zv-detail .catalog-error strong {
       color: #A33;
+    }
+
+    .zv-detail .text-link {
+      margin-top: 8px;
+      color: var(--mint-dark);
+      font-size: 12px;
+      font-weight: 800;
     }
 
     /* FOOTER */
 
-    .zv-catalog-footer {
-      padding: 30px 0 18px;
+    .zv-detail-footer {
+      padding: 34px 0 18px;
       background: #19382D;
       color: #fff;
     }
 
-    .zv-catalog-footer .footer-inner {
+    .zv-detail-footer-inner {
       width: min(1160px, calc(100% - 48px));
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 22px;
+      gap: 25px;
     }
 
-    .zv-catalog-footer .brand {
+    .zv-detail-footer-brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
       color: #fff;
-      text-decoration: none;
     }
 
-    .zv-catalog-footer .brand-mark {
-      width: 40px;
-      height: 40px;
+    .zv-detail-footer-mark {
+      width: 42px;
+      height: 42px;
       display: grid;
       place-items: center;
       border-radius: 12px;
       background: var(--mint-dark);
       color: #fff;
-      font: 800 23px "Manrope", sans-serif;
+      font: 800 24px "Manrope", sans-serif;
     }
 
-    .zv-catalog-footer .brand-word {
+    .zv-detail-footer-brand-text {
       display: flex;
       flex-direction: column;
       line-height: 1.1;
     }
 
-    .zv-catalog-footer .brand-word strong {
-      font: 800 15px "Manrope", sans-serif;
+    .zv-detail-footer-brand-text strong {
+      font: 800 16px "Manrope", sans-serif;
       letter-spacing: .08em;
     }
 
-    .zv-catalog-footer .brand-word small {
-      margin-top: 4px;
+    .zv-detail-footer-brand-text small {
+      margin-top: 5px;
       font-size: 8px;
       letter-spacing: .16em;
     }
 
-    .zv-catalog-footer .footer-nav {
-      display: flex;
-      gap: 22px;
+    .zv-detail-footer-message {
+      color: rgba(255,255,255,.72);
       font-size: 11px;
+      line-height: 1.8;
     }
 
-    .zv-catalog-footer .footer-nav a {
-      color: rgba(255,255,255,.8);
+    .zv-detail-footer-message p {
+      margin: 5px 0 0;
     }
 
-    .zv-catalog-footer .copyright {
+    .zv-detail-footer-label {
+      color: var(--mint);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .14em;
+    }
+
+    .zv-detail-footer-bottom {
       width: min(1160px, calc(100% - 48px));
-      margin: 22px auto 0;
+      margin: 23px auto 0;
       padding-top: 14px;
       border-top: 1px solid rgba(255,255,255,.15);
       color: rgba(255,255,255,.55);
@@ -466,29 +509,29 @@
 
     /* RESPONSIVE */
 
-    @media (max-width: 900px) {
-      .zv-catalog .product-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    @media (max-width: 850px) {
+      .zv-detail .detail-layout {
+        gap: 28px;
+        padding: 20px;
       }
     }
 
     @media (max-width: 680px) {
-      .zv-catalog .container,
-      .zv-catalog-hero-inner,
-      .zv-catalog-footer .footer-inner,
-      .zv-catalog-footer .copyright {
+      .zv-detail-container,
+      .zv-detail-footer-inner,
+      .zv-detail-footer-bottom {
         width: calc(100% - 34px);
       }
 
-      .zv-catalog-header .header-inner {
+      .zv-detail-header .header-inner {
         min-height: 70px;
       }
 
-      .zv-catalog-header .menu-btn {
+      .zv-detail-header .menu-btn {
         display: block;
       }
 
-      .zv-catalog-header .nav {
+      .zv-detail-header .nav {
         display: none;
         position: absolute;
         top: 100%;
@@ -503,53 +546,45 @@
         box-shadow: 0 12px 20px rgba(38,62,52,.08);
       }
 
-      .zv-catalog-header .nav.open {
+      .zv-detail-header .nav.open {
         display: flex;
       }
 
-      .zv-catalog-header .nav-cta {
+      .zv-detail-header .nav-cta {
         justify-content: center;
       }
 
-      .zv-catalog-hero {
-        min-height: 235px;
+      .zv-detail-breadcrumbs {
+        padding: 20px 0;
       }
 
-      .zv-catalog-hero-inner {
-        padding: 38px 0;
+      .zv-detail {
+        padding-bottom: 50px;
       }
 
-      .zv-catalog-main {
-        padding: 30px 0 55px;
+      .zv-detail .detail-layout {
+        grid-template-columns: 1fr;
+        gap: 25px;
+        padding: 14px;
       }
 
-      .zv-catalog-toolbar {
-        align-items: stretch;
-        flex-direction: column;
+      .zv-detail .detail-copy {
+        padding: 8px 4px 12px;
       }
 
-      .zv-catalog-search,
-      .zv-catalog-filter {
-        width: 100%;
+      .zv-detail .detail-copy h1 {
+        font-size: 29px;
       }
 
-      .zv-catalog .product-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
+      .zv-detail .detail-information {
+        max-height: none;
+        overflow: visible;
       }
 
-      .zv-catalog .product-card-copy {
-        min-height: 105px;
-        padding: 12px;
-      }
-
-      .zv-catalog .product-card-copy h2 {
-        font-size: 12px;
-      }
-
-      .zv-catalog-footer .footer-inner {
+      .zv-detail-footer-inner {
         align-items: flex-start;
         flex-direction: column;
+        gap: 18px;
       }
     }
   </style>
@@ -557,10 +592,10 @@
 
 <body>
 
-<div class="zv-catalog">
+<div class="zv-detail">
 
-  <header class="zv-catalog-header">
-    <div class="header-inner container">
+  <header class="zv-detail-header">
+    <div class="header-inner zv-detail-container">
 
       <a class="brand" href="index.html" aria-label="ZEVORA Home">
         <span class="brand-mark">Z</span>
@@ -578,7 +613,7 @@
 
       <nav class="nav" aria-label="Main navigation">
         <a href="index.html">Home</a>
-        <a class="active" href="products.html">Products</a>
+        <a href="products.html">Products</a>
         <a href="index.html#services">Services</a>
         <a href="index.html#about">About</a>
         <a class="nav-cta" href="index.html#contact">
@@ -589,85 +624,59 @@
     </div>
   </header>
 
-  <main>
+  <main class="zv-detail-container">
 
-    <section class="zv-catalog-hero">
-      <div class="zv-catalog-hero-inner">
-        <span class="zv-catalog-eyebrow">OUR PRODUCT RANGE</span>
-        <h1>Outdoor Products</h1>
-        <p>
-          Explore outdoor and lifestyle products sourced through
-          our China supplier network. From bags and camping gear
-          to everyday outdoor essentials.
-        </p>
+    <nav class="zv-detail-breadcrumbs" aria-label="Breadcrumb">
+      <a href="index.html">Home</a>
+      <span>›</span>
+      <a href="products.html">Products</a>
+      <span>›</span>
+      <span id="breadcrumb-product">Product details</span>
+    </nav>
+
+    <div
+      id="product-detail"
+      class="product-detail-root is-loading"
+      aria-live="polite"
+      aria-busy="true">
+
+      <div class="detail-loading" role="status">
+        <span class="detail-loading-spinner"></span>
+        <span>Loading product details...</span>
       </div>
-    </section>
 
-    <section class="zv-catalog-main">
-      <div class="container">
-
-        <div class="zv-catalog-toolbar">
-
-          <label class="zv-catalog-search">
-            <span aria-hidden="true">⌕</span>
-            <input
-              id="product-search"
-              type="search"
-              placeholder="Search products..."
-              autocomplete="off"
-              aria-label="Search products">
-          </label>
-
-          <label>
-            <span class="sr-only">Filter by category</span>
-            <select id="category-filter" class="zv-catalog-filter">
-              <option value="">All Categories</option>
-            </select>
-          </label>
-
-        </div>
-
-        <div
-          class="zv-catalog-status"
-          id="catalog-status"
-          role="status"
-          aria-live="polite">
-          Loading products...
-        </div>
-
-        <div
-          class="product-grid"
-          id="product-grid"
-          aria-live="polite"
-          aria-busy="true">
-        </div>
-
-      </div>
-    </section>
+    </div>
 
   </main>
 
-  <footer class="zv-catalog-footer">
-    <div class="footer-inner">
+  <footer class="zv-detail-footer">
 
-      <a class="brand" href="index.html">
-        <span class="brand-mark">Z</span>
-        <span class="brand-word">
+    <div class="zv-detail-footer-inner">
+
+      <a class="zv-detail-footer-brand" href="index.html">
+        <span class="zv-detail-footer-mark">Z</span>
+        <span class="zv-detail-footer-brand-text">
           <strong>ZEVORA</strong>
           <small>CHINA SOURCING</small>
         </span>
       </a>
 
-      <nav class="footer-nav">
-        <a href="index.html#services">Services</a>
-        <a href="index.html#contact">Contact</a>
-      </nav>
+      <div class="zv-detail-footer-message">
+        <span class="zv-detail-footer-label">
+          YOUR SOURCING PARTNER IN CHINA
+        </span>
+        <p>
+          Multiple products. Multiple factories.<br>
+          One coordinated sourcing partner.
+        </p>
+      </div>
 
     </div>
 
-    <div class="copyright">
+    <div class="zv-detail-footer-bottom">
       © <span id="year"></span> ZEVORA CHINA SOURCING. ALL RIGHTS RESERVED.
     </div>
+
   </footer>
 
 </div>
