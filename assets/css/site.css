@@ -510,3 +510,189 @@ h1 em, h2 em { color: var(--mint-dark); font-style: normal; }
 #product-detail .detail-loading {
   opacity: 1;
 }
+/* ========================================
+   ZEVORA CUSTOMER SUPPORT WIDGET
+======================================== */
+
+.zv-support-widget,
+.zv-support-widget * {
+  box-sizing: border-box;
+}
+
+.zv-support-widget {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9990;
+  font-family: "DM Sans", Arial, sans-serif;
+}
+
+.zv-support-launcher {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 21px;
+  border: 0;
+  border-radius: 999px;
+  background: #244B3D;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 28px rgba(36, 75, 61, .22);
+}
+
+.zv-support-launcher:hover {
+  background: #4F8F78;
+}
+
+.zv-support-launcher-icon {
+  font-size: 18px;
+}
+
+.zv-support-panel {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 68px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(650px, calc(100vh - 110px));
+  overflow-y: auto;
+  border: 1px solid #DFE8E1;
+  border-radius: 17px;
+  background: #FFFEFA;
+  box-shadow: 0 14px 45px rgba(35, 61, 49, .18);
+}
+
+.zv-support-widget.is-open .zv-support-panel {
+  display: block;
+}
+
+.zv-support-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 20px;
+  background: #244B3D;
+  color: #fff;
+}
+
+.zv-support-header strong {
+  display: block;
+  font-size: 17px;
+}
+
+.zv-support-header p {
+  margin: 7px 0 0;
+  color: rgba(255,255,255,.78);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.zv-support-header button {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.zv-support-form {
+  display: grid;
+  gap: 13px;
+  padding: 19px;
+}
+
+.zv-support-form label {
+  display: grid;
+  gap: 6px;
+  color: #34443D;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.zv-support-form input,
+.zv-support-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #DFE8E1;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: #34443D;
+  font: 12px Arial, sans-serif;
+}
+
+.zv-support-form input:focus,
+.zv-support-form textarea:focus {
+  border-color: #4F8F78;
+  box-shadow: 0 0 0 3px rgba(79,143,120,.10);
+}
+
+.zv-support-form textarea {
+  resize: vertical;
+  min-height: 105px;
+}
+
+.zv-support-submit {
+  min-height: 45px;
+  border: 0;
+  border-radius: 999px;
+  background: #F6A34D;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.zv-support-submit:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.zv-support-feedback {
+  margin: 0;
+  color: #4F8F78;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.zv-support-feedback.error {
+  color: #B94C42;
+}
+
+.zv-support-privacy {
+  color: #78877E;
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.zv-support-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .zv-support-widget {
+    right: 14px;
+    bottom: 14px;
+  }
+
+  .zv-support-launcher {
+    min-height: 48px;
+    padding: 0 17px;
+  }
+
+  .zv-support-panel {
+    bottom: 60px;
+  }
+}
