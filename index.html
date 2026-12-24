@@ -257,14 +257,39 @@
     }
 
     .zv-text-link {
-      color: var(--zv-green);
-      font-size: 12px;
-      font-weight: 800;
-    }
+  color: var(--zv-green);
+  font-size: 12px;
+  font-weight: 800;
+}
 
-    .zv-text-link:hover {
-      color: var(--zv-mint-dark);
-    }
+.zv-text-link:hover {
+  color: var(--zv-mint-dark);
+}
+
+.zv-hero-products-btn {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 21px;
+  border: 6px solid var(--zv-orange);
+  border-radius: 999px;
+  background: var(--zv-orange);
+  color: #fff !important;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+  transition: background .2s ease, transform .2s ease;
+}
+
+.zv-hero-products-btn:hover {
+  background: #EB913B;
+  color: #fff !important;
+  transform: translateY(-2px);
+}
 
     .zv-hero-note {
       display: flex;
@@ -933,14 +958,10 @@
           </p>
 
           <div class="zv-hero-actions">
-            <a class="zv-btn" href="#contact">
-              Start a sourcing inquiry ↗
-            </a>
-
-            <a class="zv-text-link" href="products.html">
-              Explore products →
-            </a>
-          </div>
+          <a class="zv-hero-products-btn" href="products.html">
+          Explore products →
+         </a>
+         </div>
 
           <div class="zv-hero-note">
             <strong>One point of contact</strong>
