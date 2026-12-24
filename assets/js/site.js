@@ -539,15 +539,6 @@ async function initProductDetail() {
 
           </div>
 
-          <a
-            class="button button-orange detail-inquiry"
-            href="#"
-            data-open-support-chat>
-
-            Contact Us ↗
-
-          </a>
-
           <p class="detail-note">
             Product details are provided for reference.
             Contact us for sourcing support and a quotation.
