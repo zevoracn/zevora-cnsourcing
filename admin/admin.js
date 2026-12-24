@@ -60,7 +60,7 @@ const MODULES = {
     ],
     fields: [
       ["name", "Product name", "text", true],
-      ["supplier_code", "Supplier Code", "text"],
+      ["supplier_code", "Supplier Code (Admin Only)", "text"],
       ["slug", "Slug (optional)", "text"],
       [
         "category",
@@ -80,7 +80,7 @@ const MODULES = {
 
   support_messages: {
     title: "Support Inbox",
-    subtitle: "Read customer messages and manage support replies.",
+    subtitle: "Read customer messages and track customer contact.",
     allowCreate: false,
     columns: [
       "name",
@@ -242,6 +242,14 @@ function getModuleSingular(module) {
   };
 
   return names[module] || module;
+}
+
+function getCurrentStaffName() {
+  return (
+    currentProfile?.full_name ||
+    signedInUser?.email ||
+    "ZEVORA Team"
+  );
 }
 
 /* ========================================
@@ -457,7 +465,7 @@ async function renderDashboard(area) {
     [
       "support_messages",
       "Support Inbox",
-      "Read customer messages and manage replies."
+      "Read customer messages and track customer contact."
     ]
   ];
 
@@ -1172,10 +1180,34 @@ async function openProductEditor(row) {
 ======================================== */
 
 function openSupportMessageEditor(row) {
+  const isContacted = row.contacted === true;
+
+  const contactRecord = isContacted
+    ? `
+      <div class="zv-field wide">
+        <span>Contact Record</span>
+        <p class="zv-help">
+          Contacted on:
+          <strong>${escapeHTML(formatDate(row.contacted_at, true))}</strong>
+          <br>
+          Contacted by:
+          <strong>${escapeHTML(row.contacted_by || "—")}</strong>
+        </p>
+      </div>
+    `
+    : `
+      <div class="zv-field wide">
+        <span>Contact Record</span>
+        <p class="zv-help">
+          No contact record has been saved.
+        </p>
+      </div>
+    `;
+
   const editor = openModal({
     title: "Customer Message",
 
-    subtitle: "Read the enquiry and manage your support reply.",
+    subtitle: "Read the enquiry and record customer contact.",
 
     wide: true,
 
@@ -1219,18 +1251,18 @@ function openSupportMessageEditor(row) {
           </select>
         </label>
 
-        <label class="zv-field wide">
-          Admin Reply
-          <textarea
-            id="support-admin-reply"
-            rows="7"
-            placeholder="Write your reply here..."
-          >${escapeHTML(row.admin_reply || "")}</textarea>
-
-          <small class="zv-help">
-            This reply is saved in the admin inbox. It is not automatically emailed to the customer.
-          </small>
+        <label class="zv-field zv-checkline wide">
+          <input
+            id="support-contacted"
+            type="checkbox"
+            ${isContacted ? "checked" : ""}
+          >
+          Contacted the customer (Yes / No)
         </label>
+
+        <div id="support-contact-record" class="zv-field wide">
+          ${contactRecord}
+        </div>
 
       </div>
     `,
@@ -1253,13 +1285,15 @@ function openSupportMessageEditor(row) {
           class="zv-btn zv-btn-primary"
           id="support-save"
           type="button"
-        >Save Reply</button>
+        >Save Changes</button>
       </div>
     `
   });
 
   const saveButton = $("#support-save", editor.root);
   const deleteButton = $("#support-delete", editor.root);
+  const contactedCheckbox = $("#support-contacted", editor.root);
+  const contactRecordArea = $("#support-contact-record", editor.root);
 
   $("#support-cancel", editor.root).addEventListener("click", editor.close);
 
@@ -1267,26 +1301,55 @@ function openSupportMessageEditor(row) {
     await deleteRecord("support_messages", row, editor);
   });
 
+  contactedCheckbox.addEventListener("change", () => {
+    if (contactedCheckbox.checked) {
+      contactRecordArea.innerHTML = `
+        <span>Contact Record</span>
+        <p class="zv-help">
+          The contact date and current staff member will be recorded when you save.
+        </p>
+      `;
+    } else {
+      contactRecordArea.innerHTML = `
+        <span>Contact Record</span>
+        <p class="zv-help">
+          The contact record will be cleared when you save.
+        </p>
+      `;
+    }
+  });
+
   saveButton.addEventListener("click", async () => {
     if (isSaving) return;
 
     const status = $("#support-status", editor.root).value;
-    const adminReply = $("#support-admin-reply", editor.root).value.trim();
+    const contacted = contactedCheckbox.checked;
+
+    const now = new Date().toISOString();
+
+    const payload = {
+      status,
+      contacted,
+      updated_at: now
+    };
+
+    if (contacted) {
+      if (row.contacted === true) {
+        payload.contacted_at = row.contacted_at || now;
+        payload.contacted_by = row.contacted_by || getCurrentStaffName();
+      } else {
+        payload.contacted_at = now;
+        payload.contacted_by = getCurrentStaffName();
+      }
+    } else {
+      payload.contacted_at = null;
+      payload.contacted_by = null;
+    }
 
     isSaving = true;
     setButtonBusy(saveButton, true, "Saving…");
 
     try {
-      const payload = {
-        status,
-        admin_reply: adminReply || null,
-        updated_at: new Date().toISOString()
-      };
-
-      if (status === "replied" && adminReply) {
-        payload.replied_at = new Date().toISOString();
-      }
-
       const { error } = await sb
         .from("support_messages")
         .update(payload)
