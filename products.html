@@ -19,6 +19,10 @@
   <script type="module" src="assets/js/site.js"></script>
 
   <style>
+    /* ========================================
+       CATALOGUE PAGE
+    ======================================== */
+
     .zv-catalog {
       --green: #244B3D;
       --mint: #B9DCCB;
@@ -29,9 +33,12 @@
       --ink: #263E34;
       --muted: #68766E;
       --line: #DFE8E1;
+
       color: var(--ink);
       font-family: "DM Sans", Arial, sans-serif;
-      min-height: 70vh;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
 
     .zv-catalog *,
@@ -48,6 +55,10 @@
     .zv-catalog .container {
       width: min(1160px, calc(100% - 48px));
       margin: 0 auto;
+    }
+
+    .zv-catalog main {
+      flex: 1 0 auto;
     }
 
     /* HEADER */
@@ -109,10 +120,6 @@
       gap: 27px;
       font-size: 12px;
       font-weight: 700;
-    }
-
-    .zv-catalog-header .nav a {
-      text-decoration: none;
     }
 
     .zv-catalog-header .nav a.active {
@@ -392,72 +399,85 @@
       color: #A33;
     }
 
-    /* FOOTER */
+    /* ========================================
+       FOOTER
+       Match product.html
+    ======================================== */
 
-    .zv-catalog-footer {
-      padding: 30px 0 18px;
+    .zv-catalog .zv-detail-footer {
+      flex: 0 0 auto;
+      width: 100%;
+      padding: 34px 0 18px;
       background: #19382D;
       color: #fff;
     }
 
-    .zv-catalog-footer .footer-inner {
+    .zv-catalog .zv-detail-footer-inner {
       width: min(1160px, calc(100% - 48px));
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 22px;
+      gap: 25px;
     }
 
-    .zv-catalog-footer .brand {
+    .zv-catalog .zv-detail-footer-brand {
       display: inline-flex;
       align-items: center;
       gap: 10px;
       color: #fff;
       text-decoration: none;
+      flex-shrink: 0;
     }
 
-    .zv-catalog-footer .brand-mark {
-      width: 40px;
-      height: 40px;
+    .zv-catalog .zv-detail-footer-mark {
+      width: 42px;
+      height: 42px;
       display: grid;
       place-items: center;
       border-radius: 12px;
       background: var(--mint-dark);
       color: #fff;
-      font: 800 23px "Manrope", sans-serif;
+      font: 800 24px "Manrope", sans-serif;
     }
 
-    .zv-catalog-footer .brand-word {
+    .zv-catalog .zv-detail-footer-brand-text {
       display: flex;
       flex-direction: column;
       line-height: 1.1;
     }
 
-    .zv-catalog-footer .brand-word strong {
-      font: 800 15px "Manrope", sans-serif;
+    .zv-catalog .zv-detail-footer-brand-text strong {
+      font: 800 16px "Manrope", sans-serif;
       letter-spacing: .08em;
     }
 
-    .zv-catalog-footer .brand-word small {
-      margin-top: 4px;
+    .zv-catalog .zv-detail-footer-brand-text small {
+      margin-top: 5px;
       font-size: 8px;
       letter-spacing: .16em;
     }
 
-    .zv-catalog-footer .footer-nav {
-      display: flex;
-      gap: 22px;
+    .zv-catalog .zv-detail-footer-message {
+      color: rgba(255,255,255,.72);
       font-size: 11px;
+      line-height: 1.8;
     }
 
-    .zv-catalog-footer .footer-nav a {
-      color: rgba(255,255,255,.8);
+    .zv-catalog .zv-detail-footer-message p {
+      margin: 5px 0 0;
     }
 
-    .zv-catalog-footer .copyright {
+    .zv-catalog .zv-detail-footer-label {
+      color: var(--mint);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .14em;
+    }
+
+    .zv-catalog .zv-detail-footer-bottom {
       width: min(1160px, calc(100% - 48px));
-      margin: 22px auto 0;
+      margin: 23px auto 0;
       padding-top: 14px;
       border-top: 1px solid rgba(255,255,255,.15);
       color: rgba(255,255,255,.55);
@@ -475,8 +495,8 @@
     @media (max-width: 680px) {
       .zv-catalog .container,
       .zv-catalog-hero-inner,
-      .zv-catalog-footer .footer-inner,
-      .zv-catalog-footer .copyright {
+      .zv-catalog .zv-detail-footer-inner,
+      .zv-catalog .zv-detail-footer-bottom {
         width: calc(100% - 34px);
       }
 
@@ -547,9 +567,10 @@
         font-size: 12px;
       }
 
-      .zv-catalog-footer .footer-inner {
+      .zv-catalog .zv-detail-footer-inner {
         align-items: flex-start;
         flex-direction: column;
+        gap: 18px;
       }
     }
   </style>
@@ -646,33 +667,33 @@
 
   <footer class="zv-detail-footer">
 
-  <div class="zv-detail-footer-inner">
+    <div class="zv-detail-footer-inner">
 
-    <a class="zv-detail-footer-brand" href="index.html">
-      <span class="zv-detail-footer-mark">Z</span>
-      <span class="zv-detail-footer-brand-text">
-        <strong>ZEVORA</strong>
-        <small>CHINA SOURCING</small>
-      </span>
-    </a>
+      <a class="zv-detail-footer-brand" href="index.html">
+        <span class="zv-detail-footer-mark">Z</span>
+        <span class="zv-detail-footer-brand-text">
+          <strong>ZEVORA</strong>
+          <small>CHINA SOURCING</small>
+        </span>
+      </a>
 
-    <div class="zv-detail-footer-message">
-      <span class="zv-detail-footer-label">
-        YOUR SOURCING PARTNER IN CHINA
-      </span>
-      <p>
-        Multiple products. Multiple factories.<br>
-        One coordinated sourcing partner.
-      </p>
+      <div class="zv-detail-footer-message">
+        <span class="zv-detail-footer-label">
+          YOUR SOURCING PARTNER IN CHINA
+        </span>
+        <p>
+          Multiple products. Multiple factories.<br>
+          One coordinated sourcing partner.
+        </p>
+      </div>
+
     </div>
 
-  </div>
+    <div class="zv-detail-footer-bottom">
+      © <span id="year"></span> ZEVORA CHINA SOURCING. ALL RIGHTS RESERVED.
+    </div>
 
-  <div class="zv-detail-footer-bottom">
-    © <span id="year"></span> ZEVORA CHINA SOURCING. ALL RIGHTS RESERVED.
-  </div>
-
-</footer>
+  </footer>
 
 </div>
 
