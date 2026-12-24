@@ -728,7 +728,171 @@ async function initProductDetail() {
   }
 }
 
-/* 14. INITIALIZE WEBSITE */
+/* 14. CUSTOMER SUPPORT MESSAGE WIDGET */
+
+function initSupportChatWidget() {
+  if (document.getElementById("zv-support-widget")) return;
+
+  const widget = document.createElement("div");
+  widget.id = "zv-support-widget";
+  widget.className = "zv-support-widget";
+
+  widget.innerHTML = `
+    <button
+      type="button"
+      class="zv-support-launcher"
+      id="zv-support-toggle"
+      aria-expanded="false"
+      aria-controls="zv-support-panel"
+    >
+      <span class="zv-support-launcher-icon">✉</span>
+      <span>Contact Us</span>
+    </button>
+
+    <section
+      class="zv-support-panel"
+      id="zv-support-panel"
+      aria-label="Customer support"
+    >
+      <header class="zv-support-header">
+        <div>
+          <strong>How can we help?</strong>
+          <p>Leave us a message. We'll reply by email.</p>
+        </div>
+
+        <button
+          type="button"
+          id="zv-support-close"
+          aria-label="Close"
+        >×</button>
+      </header>
+
+      <form id="zv-support-form" class="zv-support-form">
+
+        <label>
+          Your Name *
+          <input name="name" type="text" maxlength="120" required>
+        </label>
+
+        <label>
+          Country
+          <input name="country" type="text" maxlength="100">
+        </label>
+
+        <label>
+          Email Address *
+          <input name="email" type="email" maxlength="254" required>
+        </label>
+
+        <label>
+          Your Message *
+          <textarea
+            name="message"
+            rows="5"
+            maxlength="4000"
+            placeholder="Tell us what you need help with..."
+            required
+          ></textarea>
+        </label>
+
+        <div class="zv-support-honeypot" aria-hidden="true">
+          <input
+            name="website"
+            type="text"
+            tabindex="-1"
+            autocomplete="off"
+          >
+        </div>
+
+        <p
+          class="zv-support-feedback"
+          id="zv-support-feedback"
+          role="status"
+        ></p>
+
+        <button type="submit" class="zv-support-submit">
+          Send Message ↗
+        </button>
+
+        <small class="zv-support-privacy">
+          Your information will only be used to respond to your inquiry.
+        </small>
+      </form>
+    </section>
+  `;
+
+  document.body.appendChild(widget);
+
+  const toggle = document.getElementById("zv-support-toggle");
+  const close = document.getElementById("zv-support-close");
+  const form = document.getElementById("zv-support-form");
+  const feedback = document.getElementById("zv-support-feedback");
+  const submitButton = form.querySelector('button[type="submit"]');
+
+  function setOpen(open) {
+    widget.classList.toggle("is-open", open);
+    toggle.setAttribute("aria-expanded", String(open));
+  }
+
+  toggle.addEventListener("click", () => {
+    setOpen(!widget.classList.contains("is-open"));
+  });
+
+  close.addEventListener("click", () => {
+    setOpen(false);
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    if (!form.reportValidity()) return;
+
+    const values = new FormData(form);
+
+    const payload = {
+      name: String(values.get("name") || "").trim(),
+      country: String(values.get("country") || "").trim(),
+      email: String(values.get("email") || "").trim(),
+      message: String(values.get("message") || "").trim(),
+      website: String(values.get("website") || "").trim()
+    };
+
+    submitButton.disabled = true;
+    submitButton.textContent = "Sending...";
+
+    feedback.textContent = "";
+    feedback.classList.remove("error");
+
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "submit-support-message",
+        { body: payload }
+      );
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      form.reset();
+
+      feedback.textContent =
+        "Thank you! Your message has been received. We'll contact you by email.";
+
+    } catch (error) {
+      console.error("ZEVORA support message failed:", error);
+
+      feedback.textContent =
+        "Unable to send your message right now. Please try again later.";
+
+      feedback.classList.add("error");
+
+    } finally {
+      submitButton.disabled = false;
+      submitButton.textContent = "Send Message ↗";
+    }
+  });
+}
+
+/* 15. INITIALIZE WEBSITE */
 
 setYear();
 
@@ -739,3 +903,5 @@ initInquiryForm();
 initProductCatalogue();
 
 initProductDetail();
+
+initSupportChatWidget();
