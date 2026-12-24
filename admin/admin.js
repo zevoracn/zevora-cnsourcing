@@ -1,9 +1,9 @@
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 /* ========================================
    ZEVORA ADMIN
-   Modules: Overview / Customers / Products /
-            Suppliers / Documents
+   Modules: Overview / Products / Support Inbox
 ======================================== */
 
 const SUPABASE_URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
@@ -20,24 +20,21 @@ const ALLOWED_IMAGE_MIME = new Set([
   "image/avif"
 ]);
 
-const DOCUMENT_TYPES = {
-  PI: "Proforma Invoice",
-  CI: "Commercial Invoice",
-  PL: "Packing List",
-  QUO: "Quotation",
-  CT: "Sales Contract"
-};
+const PRODUCT_CATEGORIES = [
+  "Bags & Backpacks",
+  "Camping Gear",
+  "Outdoor Furniture",
+  "Outdoor Apparel & Accessories",
+  "Outdoor Tools & Equipment",
+  "Travel & Outdoor Lifestyle",
+  "Other"
+];
 
-const CURRENCIES = ["USD", "EUR", "GBP", "JPY", "CNY", "AUD", "CAD"];
-
-const DOCUMENT_STATUSES = [
-  "Draft",
-  "Pending",
-  "Sent",
-  "Accepted",
-  "Paid",
-  "Completed",
-  "Cancelled"
+const SUPPORT_STATUSES = [
+  "new",
+  "in_progress",
+  "replied",
+  "closed"
 ];
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -50,35 +47,10 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 ======================================== */
 
 const MODULES = {
-  customers: {
-    title: "Customers",
-    subtitle: "Manage buyer contacts and company information.",
-    columns: [
-      "customer_no",
-      "name",
-      "company_name",
-      "country",
-      "email",
-      "whatsapp"
-    ],
-    fields: [
-      ["name", "Customer name", "text", true],
-      ["country", "Country", "text", true],
-      ["email", "Email", "email", true],
-      ["company_name", "Company name", "text"],
-      ["whatsapp", "WhatsApp", "text"],
-      ["wechat", "WeChat", "text"],
-      ["phone", "Phone", "text"],
-      ["address", "Address", "textarea"],
-      ["website", "Website", "url"],
-      ["notes", "Notes", "textarea"],
-      ["memo", "Internal memo", "textarea"]
-    ]
-  },
-
   products: {
     title: "Products",
-    subtitle: "Maintain your outdoor product catalogue and supplier relationships.",
+    subtitle: "Maintain your outdoor product catalogue.",
+    allowCreate: true,
     columns: [
       "product_code",
       "name",
@@ -88,21 +60,14 @@ const MODULES = {
     ],
     fields: [
       ["name", "Product name", "text", true],
+      ["supplier_code", "Supplier Code", "text"],
       ["slug", "Slug (optional)", "text"],
       [
         "category",
         "Category",
         "select",
         true,
-        [
-          "Bags & Backpacks",
-          "Camping Gear",
-          "Outdoor Furniture",
-          "Outdoor Apparel & Accessories",
-          "Outdoor Tools & Equipment",
-          "Travel & Outdoor Lifestyle",
-          "Other"
-        ]
+        PRODUCT_CATEGORIES
       ],
       ["description", "Short description", "textarea"],
       ["specifications", "Specifications", "textarea"],
@@ -113,44 +78,17 @@ const MODULES = {
     ]
   },
 
-  suppliers: {
-    title: "Suppliers",
-    subtitle: "Keep factory contacts and sourcing notes in one place.",
+  support_messages: {
+    title: "Support Inbox",
+    subtitle: "Read customer messages and manage support replies.",
+    allowCreate: false,
     columns: [
-      "supplier_no",
       "name",
-      "country",
-      "contact_name",
       "email",
-      "status"
-    ],
-    fields: [
-      ["name", "Supplier / factory name", "text", true],
-      ["country", "Country", "text"],
-      ["contact_name", "Contact person", "text"],
-      ["email", "Email", "email"],
-      ["whatsapp", "WhatsApp", "text"],
-      ["wechat", "WeChat", "text"],
-      ["phone", "Phone", "text"],
-      ["address", "Address", "textarea"],
-      ["website", "Website", "url"],
-      ["status", "Status", "select", true, ["potential", "active", "inactive"]],
-      ["notes", "Notes", "textarea"]
-    ]
-  },
-
-  documents: {
-    title: "Documents",
-    subtitle: "Create and manage quotations, invoices, packing lists and contracts.",
-    columns: [
-      "document_no",
-      "document_title",
-      "document_type",
-      "customer_name",
-      "document_date",
-      "currency",
-      "total",
-      "status"
+      "country",
+      "message",
+      "status",
+      "created_at"
     ],
     fields: []
   }
@@ -219,24 +157,6 @@ function slugify(value) {
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-}
-
-function safeJSON(value, fallback) {
-  if (value === null || value === undefined || value === "") {
-    return fallback;
-  }
-
-  if (typeof value === "object") return value;
-
-  try {
-    return JSON.parse(value);
-  } catch {
-    return fallback;
-  }
-}
-
-function jsonText(value) {
-  return JSON.stringify(value ?? {}, null, 2);
 }
 
 function showToast(message, isError = false) {
@@ -317,31 +237,11 @@ function setApplicationVisible(isVisible) {
 
 function getModuleSingular(module) {
   const names = {
-    customers: "Customer",
     products: "Product",
-    suppliers: "Supplier",
-    documents: "Document"
+    support_messages: "Message"
   };
 
   return names[module] || module;
-}
-
-function money(value, currency = "USD") {
-  const amount = Number(value || 0);
-
-  try {
-    return new Intl.NumberFormat("en-GB", {
-      style: "currency",
-      currency
-    }).format(amount);
-  } catch {
-    return `${currency} ${amount.toFixed(2)}`;
-  }
-}
-
-function parseNumber(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number : 0;
 }
 
 /* ========================================
@@ -478,10 +378,8 @@ async function boot() {
 async function navigateTo(view) {
   const allowedViews = [
     "dashboard",
-    "customers",
     "products",
-    "suppliers",
-    "documents"
+    "support_messages"
   ];
 
   currentView = allowedViews.includes(view) ? view : "dashboard";
@@ -510,8 +408,6 @@ async function navigateTo(view) {
   try {
     if (currentView === "dashboard") {
       await renderDashboard(area);
-    } else if (currentView === "documents") {
-      await renderDocuments(area);
     } else {
       await renderModule(area, currentView);
     }
@@ -542,32 +438,34 @@ async function getCount(table) {
 }
 
 async function renderDashboard(area) {
-  const [customers, products, suppliers, documents] = await Promise.all([
-    getCount("customers"),
+  const [products, messages] = await Promise.all([
     getCount("products"),
-    getCount("suppliers"),
-    getCount("documents")
+    getCount("support_messages")
   ]);
 
   const cards = [
-    ["Customers", customers, "◎", "Buyer records"],
     ["Products", products, "▦", "Catalogue entries"],
-    ["Suppliers", suppliers, "▤", "Factory contacts"],
-    ["Documents", documents, "▧", "Business documents"]
+    ["Support Messages", messages, "✉", "Customer enquiries"]
   ];
 
   const shortcuts = [
-    ["customers", "Customers", "Maintain buyer contacts and company details."],
-    ["products", "Products", "Update product descriptions, images and supplier links."],
-    ["suppliers", "Suppliers", "Keep factory contacts and sourcing notes."],
-    ["documents", "Documents", "Create quotations, invoices, packing lists and contracts."]
+    [
+      "products",
+      "Products",
+      "Update product descriptions, images and catalogue details."
+    ],
+    [
+      "support_messages",
+      "Support Inbox",
+      "Read customer messages and manage replies."
+    ]
   ];
 
   area.innerHTML = `
     <div class="zv-page-intro">
       <div>
         <h2>Good business starts with a clear overview.</h2>
-        <p>Your sourcing workspace at a glance.</p>
+        <p>Your ZEVORA workspace at a glance.</p>
       </div>
     </div>
 
@@ -633,44 +531,49 @@ function displayCell(table, key, row) {
   }
 
   if (key === "status") {
-    const active = String(value).toLowerCase() === "active";
+    const status = String(value || "").toLowerCase();
+
+    const className = status === "active" || status === "replied"
+      ? ""
+      : status === "closed"
+        ? "zv-badge-muted"
+        : "zv-badge-orange";
 
     return `
-      <span class="zv-badge ${active ? "" : "zv-badge-orange"}">
+      <span class="zv-badge ${className}">
         ${escapeHTML(value || "—")}
       </span>
     `;
   }
 
-  if (key === "document_type") {
-    return escapeHTML(DOCUMENT_TYPES[value] || value || "—");
+  if (key === "created_at" || key === "updated_at") {
+    return escapeHTML(formatDate(value, true));
   }
 
-  if (key === "total") {
-    return escapeHTML(money(value, row.currency));
-  }
+  if (key === "message") {
+    const text = String(value || "");
+    const preview = text.length > 90
+      ? `${text.slice(0, 90)}…`
+      : text;
 
-  if (key === "document_date" || key === "created_at" || key === "updated_at") {
-    return escapeHTML(formatDate(value));
+    return `<span>${escapeHTML(preview || "—")}</span>`;
   }
 
   if ([
     "product_code",
-    "customer_no",
-    "supplier_no",
-    "document_no"
+    "supplier_code"
   ].includes(key)) {
     return `<span class="zv-cell-main">${escapeHTML(value || "—")}</span>`;
   }
 
-  if (key === "name" || key === "document_title") {
+  if (key === "name") {
     return `<span class="zv-cell-main">${escapeHTML(value || "—")}</span>`;
   }
 
   return escapeHTML(value || "—");
 }
 
-function actionButtons(row) {
+function productActionButtons(row) {
   const id = escapeHTML(row.id);
 
   return `
@@ -692,16 +595,40 @@ function actionButtons(row) {
   `;
 }
 
+function supportActionButtons(row) {
+  const id = escapeHTML(row.id);
+
+  return `
+    <div class="zv-row-actions">
+      <button
+        class="zv-icon-btn"
+        data-action="open"
+        data-id="${id}"
+        type="button"
+      >Open</button>
+
+      <button
+        class="zv-icon-btn"
+        data-action="delete"
+        data-id="${id}"
+        type="button"
+      >Delete</button>
+    </div>
+  `;
+}
+
 function renderModuleRows(rows, config, module) {
   if (!rows.length) {
+    const message = module === "support_messages"
+      ? "New customer messages will appear here."
+      : "Add your first product to get started.";
+
     return `
       <tr>
         <td colspan="${config.columns.length + 1}">
           <div class="zv-empty">
             <strong>No records yet</strong>
-            Add your first
-            ${escapeHTML(config.title.toLowerCase().replace(/s$/, ""))}
-            record to get started.
+            ${escapeHTML(message)}
           </div>
         </td>
       </tr>
@@ -713,13 +640,28 @@ function renderModuleRows(rows, config, module) {
       ${config.columns.map(key => `
         <td>${displayCell(module, key, row)}</td>
       `).join("")}
-      <td>${actionButtons(row)}</td>
+
+      <td>
+        ${
+          module === "support_messages"
+            ? supportActionButtons(row)
+            : productActionButtons(row)
+        }
+      </td>
     </tr>
   `).join("");
 }
 
+/* ========================================
+   8. MODULE LIST
+======================================== */
+
 async function renderModule(area, module) {
   const config = MODULES[module];
+
+  if (!config) {
+    throw new Error("Unknown workspace module.");
+  }
 
   const { data, error } = await sb
     .from(module)
@@ -735,6 +677,14 @@ async function renderModule(area, module) {
     .map(key => `<th>${escapeHTML(key.replaceAll("_", " "))}</th>`)
     .join("");
 
+  const addButton = config.allowCreate === false
+    ? ""
+    : `
+      <button class="zv-btn zv-btn-primary" id="add-record" type="button">
+        ＋ Add ${escapeHTML(getModuleSingular(module))}
+      </button>
+    `;
+
   area.innerHTML = `
     <div class="zv-page-intro">
       <div>
@@ -749,9 +699,7 @@ async function renderModule(area, module) {
           placeholder="Search ${escapeHTML(config.title.toLowerCase())}…"
         >
 
-        <button class="zv-btn zv-btn-primary" id="add-record" type="button">
-          ＋ Add ${escapeHTML(getModuleSingular(module))}
-        </button>
+        ${addButton}
       </div>
     </div>
 
@@ -759,7 +707,7 @@ async function renderModule(area, module) {
       <div class="zv-panel-head">
         <div>
           <h3>${activeRows.length} records</h3>
-          <p>Most recently updated records appear first.</p>
+          <p>Most recently created records appear first.</p>
         </div>
       </div>
 
@@ -774,9 +722,13 @@ async function renderModule(area, module) {
     </div>
   `;
 
-  $("#add-record", area).addEventListener("click", () => {
-    openModuleEditor(module, null);
-  });
+  const addRecordButton = $("#add-record", area);
+
+  if (addRecordButton) {
+    addRecordButton.addEventListener("click", () => {
+      openProductEditor(null);
+    });
+  }
 
   $("#module-search", area).addEventListener("input", event => {
     const term = event.target.value.trim().toLowerCase();
@@ -803,21 +755,33 @@ async function handleTableAction(event, module) {
   const row = activeRows.find(item => item.id === button.dataset.id);
   if (!row) return;
 
-  if (button.dataset.action === "edit") {
-    if (module === "documents") {
-      openDocumentEditor(row);
-    } else {
-      openModuleEditor(module, row);
+  const action = button.dataset.action;
+
+  if (module === "products") {
+    if (action === "edit") {
+      openProductEditor(row);
     }
+
+    if (action === "delete") {
+      await deleteRecord("products", row);
+    }
+
+    return;
   }
 
-  if (button.dataset.action === "delete") {
-    await deleteRecord(module, row);
+  if (module === "support_messages") {
+    if (action === "open") {
+      openSupportMessageEditor(row);
+    }
+
+    if (action === "delete") {
+      await deleteRecord("support_messages", row);
+    }
   }
 }
 
 /* ========================================
-   8. FORM FIELD RENDERING
+   9. FORM FIELD RENDERING
 ======================================== */
 
 function fieldMarkup(field, value) {
@@ -828,7 +792,11 @@ function fieldMarkup(field, value) {
   if (type === "checkbox") {
     return `
       <label class="zv-field zv-checkline">
-        <input name="${name}" type="checkbox" ${safeValue ? "checked" : ""}>
+        <input
+          name="${name}"
+          type="checkbox"
+          ${safeValue ? "checked" : ""}
+        >
         ${escapeHTML(label)}
       </label>
     `;
@@ -873,7 +841,7 @@ function fieldMarkup(field, value) {
 }
 
 /* ========================================
-   9. MODAL
+   10. MODAL
 ======================================== */
 
 function openModal({
@@ -901,7 +869,12 @@ function openModal({
             <h2>${escapeHTML(title)}</h2>
             <p>${escapeHTML(subtitle)}</p>
           </div>
-          <button class="zv-modal-close" type="button" aria-label="Close">×</button>
+
+          <button
+            class="zv-modal-close"
+            type="button"
+            aria-label="Close"
+          >×</button>
         </header>
 
         <div class="zv-modal-body">${body}</div>
@@ -915,6 +888,7 @@ function openModal({
 
   const close = () => {
     if (isSaving) return;
+
     root.innerHTML = "";
     document.removeEventListener("keydown", onKey);
   };
@@ -939,61 +913,6 @@ function openModal({
 }
 
 /* ========================================
-   10. PRODUCT SUPPLIER RELATIONSHIPS
-======================================== */
-
-async function syncProductSuppliers(productId, selectedSupplierIds) {
-  if (!productId) {
-    throw new Error("Product ID is missing.");
-  }
-
-  const selected = [...new Set(selectedSupplierIds.filter(Boolean))];
-
-  if (!selected.length) {
-    throw new Error("At least one supplier is required.");
-  }
-
-  const { data: existingRows, error: fetchError } = await sb
-    .from("supplier_products")
-    .select("id,supplier_id")
-    .eq("product_id", productId);
-
-  if (fetchError) throw fetchError;
-
-  const existing = existingRows || [];
-  const existingIds = new Set(existing.map(item => item.supplier_id));
-  const selectedSet = new Set(selected);
-
-  const additions = selected
-    .filter(id => !existingIds.has(id))
-    .map(supplierId => ({
-      product_id: productId,
-      supplier_id: supplierId
-    }));
-
-  if (additions.length) {
-    const { error } = await sb
-      .from("supplier_products")
-      .insert(additions);
-
-    if (error) throw error;
-  }
-
-  const removals = existing
-    .filter(item => !selectedSet.has(item.supplier_id))
-    .map(item => item.id);
-
-  if (removals.length) {
-    const { error } = await sb
-      .from("supplier_products")
-      .delete()
-      .in("id", removals);
-
-    if (error) throw error;
-  }
-}
-
-/* ========================================
    11. PRODUCT IMAGE FUNCTIONS
 ======================================== */
 
@@ -1002,7 +921,11 @@ function renderImageThumbs(container, images) {
 
   container.innerHTML = images.map((url, index) => `
     <div class="zv-image-thumb">
-      <img src="${escapeHTML(url)}" alt="Product image ${index + 1}">
+      <img
+        src="${escapeHTML(url)}"
+        alt="Product image ${index + 1}"
+      >
+
       <button
         type="button"
         data-remove-image="${index}"
@@ -1059,100 +982,22 @@ async function uploadProductImages(files) {
 }
 
 /* ========================================
-   12. CUSTOMER / PRODUCT / SUPPLIER EDITOR
+   12. PRODUCT EDITOR
 ======================================== */
 
-async function openModuleEditor(module, row) {
-  const config = MODULES[module];
+async function openProductEditor(row) {
+  const module = "products";
+  const config = MODULES.products;
 
-  if (!config) {
-    showToast("Unknown module.", true);
-    return;
-  }
-
-  const isProduct = module === "products";
-  const images = [...(row?.images || [])];
-
-  let suppliers = [];
-  let selectedSupplierIds = new Set();
-
-  if (isProduct) {
-    try {
-      const { data: supplierRows, error: supplierError } = await sb
-        .from("suppliers")
-        .select("id,name,country,status")
-        .order("name", { ascending: true });
-
-      if (supplierError) throw supplierError;
-
-      suppliers = supplierRows || [];
-
-      if (row?.id) {
-        const { data: relationRows, error: relationError } = await sb
-          .from("supplier_products")
-          .select("supplier_id")
-          .eq("product_id", row.id);
-
-        if (relationError) throw relationError;
-
-        selectedSupplierIds = new Set(
-          (relationRows || []).map(item => item.supplier_id)
-        );
-      }
-
-    } catch (error) {
-      console.error("Load product suppliers error:", error);
-      showToast(error.message || "Unable to load suppliers.", true);
-      return;
-    }
-  }
+  const images = Array.isArray(row?.images)
+    ? [...row.images]
+    : [];
 
   const fieldsHTML = config.fields
     .map(field => fieldMarkup(field, row?.[field[0]]))
     .join("");
 
-  /*
-    Supplier selection is now a native multi-select dropdown.
-    Existing links remain selected when editing.
-  */
-  const supplierHTML = isProduct ? `
-    <label class="zv-field wide zv-supplier-section">
-      Linked Suppliers <span class="zv-required">*</span>
-
-      <select
-        id="product-supplier-select"
-        name="supplier_ids"
-        multiple
-        size="${Math.min(Math.max(suppliers.length, 3), 7)}"
-        required
-        ${suppliers.length ? "" : "disabled"}
-      >
-        ${suppliers.map(supplier => `
-          <option
-            value="${escapeHTML(supplier.id)}"
-            ${selectedSupplierIds.has(supplier.id) ? "selected" : ""}
-          >
-            ${escapeHTML(supplier.name)}
-            — ${escapeHTML(supplier.country || "Country not specified")}
-            (${escapeHTML(supplier.status || "potential")})
-          </option>
-        `).join("")}
-      </select>
-
-      <small class="zv-help">
-        Hold Ctrl (Windows) or Command (Mac) to select multiple suppliers.
-        At least one supplier is required.
-      </small>
-
-      ${
-        suppliers.length
-          ? ""
-          : `<small class="zv-help">No suppliers available. Add a supplier first.</small>`
-      }
-    </label>
-  ` : "";
-
-  const imageHTML = isProduct ? `
+  const imageHTML = `
     <div class="zv-field wide">
       <span>Product images</span>
 
@@ -1171,7 +1016,11 @@ async function openModuleEditor(module, row) {
       <div id="product-image-list" class="zv-image-list">
         ${images.map((url, index) => `
           <div class="zv-image-thumb">
-            <img src="${escapeHTML(url)}" alt="Product image ${index + 1}">
+            <img
+              src="${escapeHTML(url)}"
+              alt="Product image ${index + 1}"
+            >
+
             <button
               type="button"
               data-remove-image="${index}"
@@ -1181,56 +1030,53 @@ async function openModuleEditor(module, row) {
         `).join("")}
       </div>
     </div>
-  ` : "";
+  `;
 
   const editor = openModal({
-    title: row
-      ? `Edit ${getModuleSingular(module)}`
-      : `Add ${getModuleSingular(module)}`,
+    title: row ? "Edit Product" : "Add Product",
 
     subtitle: row
-      ? "Update the record details below."
-      : "Complete the information and save the new record.",
+      ? "Update product details below."
+      : "Complete the product information.",
 
-    wide: isProduct,
+    wide: true,
 
     body: `
-      <form id="module-editor-form" class="zv-form-grid">
+      <form id="product-editor-form" class="zv-form-grid">
         ${fieldsHTML}
-        ${supplierHTML}
         ${imageHTML}
       </form>
     `,
 
     footer: `
-      <button class="zv-btn zv-btn-ghost" id="editor-cancel" type="button">
-        Cancel
-      </button>
+      <button
+        class="zv-btn zv-btn-ghost"
+        id="editor-cancel"
+        type="button"
+      >Cancel</button>
 
       <div class="zv-modal-foot-right">
         <button
           class="zv-btn zv-btn-primary"
           id="editor-save"
           type="submit"
-          form="module-editor-form"
-        >Save record</button>
+          form="product-editor-form"
+        >Save Product</button>
       </div>
     `
   });
 
-  const form = $("#module-editor-form", editor.root);
+  const form = $("#product-editor-form", editor.root);
   const imageList = $("#product-image-list", editor.root);
   const saveButton = $("#editor-save", editor.root);
 
-  if (isProduct) {
-    imageList?.addEventListener("click", event => {
-      const removeButton = event.target.closest("[data-remove-image]");
-      if (!removeButton) return;
+  imageList?.addEventListener("click", event => {
+    const removeButton = event.target.closest("[data-remove-image]");
+    if (!removeButton) return;
 
-      images.splice(Number(removeButton.dataset.removeImage), 1);
-      renderImageThumbs(imageList, images);
-    });
-  }
+    images.splice(Number(removeButton.dataset.removeImage), 1);
+    renderImageThumbs(imageList, images);
+  });
 
   $("#editor-cancel", editor.root).addEventListener("click", editor.close);
 
@@ -1238,21 +1084,8 @@ async function openModuleEditor(module, row) {
     event.preventDefault();
     if (isSaving) return;
 
-    const supplierSelect = $("#product-supplier-select", form);
-
-    const selectedIds = isProduct
-      ? [...(supplierSelect?.selectedOptions || [])].map(option => option.value)
-      : [];
-
-    if (isProduct && selectedIds.length === 0) {
-      showToast("Please select at least one supplier.", true);
-      return;
-    }
-
     isSaving = true;
     setButtonBusy(saveButton, true);
-
-    let productSaved = false;
 
     try {
       const values = new FormData(form);
@@ -1262,45 +1095,43 @@ async function openModuleEditor(module, row) {
         if (type === "checkbox") {
           payload[name] = values.get(name) === "on";
         } else {
-          payload[name] = String(values.get(name) ?? "").trim() || null;
+          payload[name] =
+            String(values.get(name) ?? "").trim() || null;
         }
       });
 
-      if (isProduct) {
-        if (!payload.slug) payload.slug = slugify(payload.name);
-        if (!payload.slug) throw new Error("A valid product slug is required.");
+      if (!payload.slug) {
+        payload.slug = slugify(payload.name);
+      }
 
-        payload.images = images;
+      if (!payload.slug) {
+        throw new Error("A valid product slug is required.");
+      }
 
-        const files = [
-          ...($("#product-image-files", editor.root)?.files || [])
-        ];
+      const files = [
+        ...($("#product-image-files", editor.root)?.files || [])
+      ];
 
-        for (const file of files) {
-          if (!ALLOWED_IMAGE_MIME.has(file.type)) {
-            throw new Error(`Unsupported image format: ${file.name}`);
-          }
-
-          if (file.size > MAX_IMAGE_BYTES) {
-            throw new Error(`${file.name} exceeds the 6 MB limit.`);
-          }
+      for (const file of files) {
+        if (!ALLOWED_IMAGE_MIME.has(file.type)) {
+          throw new Error(`Unsupported image format: ${file.name}`);
         }
 
-        if (files.length) {
-          const uploaded = await uploadProductImages(files);
-          payload.images = [...images, ...uploaded];
+        if (file.size > MAX_IMAGE_BYTES) {
+          throw new Error(`${file.name} exceeds the 6 MB limit.`);
         }
       }
 
-      if (module === "suppliers" && !payload.status) {
-        payload.status = "potential";
+      payload.images = [...images];
+
+      if (files.length) {
+        const uploaded = await uploadProductImages(files);
+        payload.images = [...images, ...uploaded];
       }
 
-      let savedProductId = row?.id || null;
+      payload.updated_at = new Date().toISOString();
 
       if (row) {
-        payload.updated_at = new Date().toISOString();
-
         const { error } = await sb
           .from(module)
           .update(payload)
@@ -1308,572 +1139,9 @@ async function openModuleEditor(module, row) {
 
         if (error) throw error;
 
-        if (isProduct) productSaved = true;
-
       } else {
-        let query = sb.from(module).insert(payload);
-
-        if (isProduct) query = query.select("id").single();
-
-        const { data, error } = await query;
-
-        if (error) throw error;
-
-        if (isProduct) {
-          savedProductId = data.id;
-          productSaved = true;
-        }
-      }
-
-      if (isProduct) {
-        try {
-          await syncProductSuppliers(savedProductId, selectedIds);
-        } catch (supplierError) {
-          throw new Error(
-            `Product saved, but supplier links were not fully updated. ${supplierError.message || ""} Reopen the product and check supplier selections.`
-          );
-        }
-      }
-
-      isSaving = false;
-      editor.close();
-
-      showToast(row ? "Record updated." : "Record created.");
-      await navigateTo(module);
-
-    } catch (error) {
-      console.error("Save record error:", error);
-
-      showToast(error.message || "Unable to save record.", true);
-
-      if (productSaved) {
-        console.warn("The product record exists. Check supplier links before retrying.");
-      }
-
-    } finally {
-      isSaving = false;
-
-      if (document.body.contains(saveButton)) {
-        setButtonBusy(saveButton, false);
-      }
-    }
-  });
-}
-
-/* ========================================
-   13. DOCUMENTS - CUSTOMER OPTIONS
-======================================== */
-
-async function loadDocumentCustomers() {
-  const { data, error } = await sb
-    .from("customers")
-    .select("id,name,company_name,country,email")
-    .order("name", { ascending: true })
-    .limit(1000);
-
-  if (error) throw error;
-
-  return data || [];
-}
-
-function customerOptionLabel(customer) {
-  const company = customer.company_name
-    ? ` — ${customer.company_name}`
-    : "";
-
-  const country = customer.country
-    ? ` (${customer.country})`
-    : "";
-
-  return `${customer.name || ""}${company}${country}`;
-}
-
-/* ========================================
-   14. DOCUMENTS - LIST
-======================================== */
-
-async function renderDocuments(area) {
-  const { data, error } = await sb
-    .from("documents")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(500);
-
-  if (error) throw error;
-
-  activeRows = data || [];
-
-  const config = MODULES.documents;
-
-  const headers = config.columns
-    .map(key => `<th>${escapeHTML(key.replaceAll("_", " "))}</th>`)
-    .join("");
-
-  area.innerHTML = `
-    <div class="zv-page-intro">
-      <div>
-        <h2>Documents</h2>
-        <p>Manage quotations, invoices, packing lists and sales contracts.</p>
-      </div>
-
-      <div class="zv-toolbar">
-        <input
-          id="document-search"
-          type="search"
-          placeholder="Search documents…"
-        >
-
-        <button
-          class="zv-btn zv-btn-primary"
-          id="add-document"
-          type="button"
-        >＋ Create Document</button>
-      </div>
-    </div>
-
-    <div class="zv-panel">
-      <div class="zv-panel-head">
-        <div>
-          <h3>${activeRows.length} documents</h3>
-          <p>Document numbers are generated automatically by the database.</p>
-        </div>
-      </div>
-
-      <div class="zv-table-wrap">
-        <table class="zv-table">
-          <thead><tr>${headers}<th>Actions</th></tr></thead>
-          <tbody id="document-rows">
-            ${renderModuleRows(activeRows, config, "documents")}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `;
-
-  $("#add-document", area).addEventListener("click", () => {
-    openDocumentEditor(null);
-  });
-
-  $("#document-search", area).addEventListener("input", event => {
-    const term = event.target.value.trim().toLowerCase();
-
-    const filtered = activeRows.filter(row =>
-      Object.values(row).some(value =>
-        String(value ?? "").toLowerCase().includes(term)
-      )
-    );
-
-    $("#document-rows", area).innerHTML =
-      renderModuleRows(filtered, config, "documents");
-  });
-
-  $("#document-rows", area).addEventListener("click", event => {
-    handleTableAction(event, "documents");
-  });
-}
-
-/* ========================================
-   15. DOCUMENTS - EDITOR
-======================================== */
-
-async function openDocumentEditor(row) {
-  let customers = [];
-
-  try {
-    customers = await loadDocumentCustomers();
-  } catch (error) {
-    showToast(error.message || "Unable to load customers.", true);
-    return;
-  }
-
-  const isEditing = Boolean(row);
-
-  const buyerInfo = safeJSON(row?.buyer_info, {});
-  const sellerInfo = safeJSON(row?.seller_info, {});
-  const shippingInfo = safeJSON(row?.shipping_info, {});
-  const items = safeJSON(row?.items, []);
-  const extraData = safeJSON(row?.extra_data, {});
-
-  const editor = openModal({
-    title: isEditing ? "Edit Document" : "Create Document",
-    subtitle: isEditing
-      ? "Update document details. Document number, type and issue date are locked."
-      : "Choose a document type and complete the information.",
-    wide: true,
-
-    body: `
-      <form id="document-editor-form" class="zv-form-grid">
-
-        <label class="zv-field">
-          Document Type
-          <select name="document_type" ${isEditing ? "disabled" : "required"}>
-            ${Object.entries(DOCUMENT_TYPES).map(([code, label]) => `
-              <option
-                value="${code}"
-                ${row?.document_type === code ? "selected" : ""}
-              >${code} — ${label}</option>
-            `).join("")}
-          </select>
-        </label>
-
-        <label class="zv-field">
-          Document Title
-          <input
-            name="document_title"
-            type="text"
-            value="${escapeHTML(row?.document_title || "")}"
-            placeholder="Default title will be used if empty"
-          >
-        </label>
-
-        ${
-          isEditing
-            ? `
-              <label class="zv-field">
-                Document Number
-                <input value="${escapeHTML(row.document_no || "")}" disabled>
-              </label>
-            `
-            : ""
-        }
-
-        <label class="zv-field">
-          Customer
-          <select name="customer_id">
-            <option value="">Select customer</option>
-            ${customers.map(customer => `
-              <option
-                value="${escapeHTML(customer.id)}"
-                ${row?.customer_id === customer.id ? "selected" : ""}
-              >${escapeHTML(customerOptionLabel(customer))}</option>
-            `).join("")}
-          </select>
-        </label>
-
-        <label class="zv-field">
-          Customer Name (document display)
-          <input
-            name="customer_name"
-            type="text"
-            value="${escapeHTML(row?.customer_name || "")}"
-            placeholder="Buyer / company name"
-          >
-        </label>
-
-        <label class="zv-field">
-          Document Date
-          <input
-            name="document_date"
-            type="date"
-            value="${dateInputValue(row?.document_date)}"
-            ${isEditing ? "disabled" : "required"}
-          >
-        </label>
-
-        <label class="zv-field">
-          Valid Until
-          <input
-            name="valid_until"
-            type="date"
-            value="${escapeHTML(row?.valid_until || "")}"
-          >
-        </label>
-
-        <label class="zv-field">
-          Due Date
-          <input
-            name="due_date"
-            type="date"
-            value="${escapeHTML(row?.due_date || "")}"
-          >
-        </label>
-
-        <label class="zv-field">
-          Currency
-          <select name="currency">
-            ${CURRENCIES.map(currency => `
-              <option
-                value="${currency}"
-                ${(row?.currency || "USD") === currency ? "selected" : ""}
-              >${currency}</option>
-            `).join("")}
-          </select>
-        </label>
-
-        <label class="zv-field">
-          Status
-          <select name="status">
-            ${DOCUMENT_STATUSES.map(status => `
-              <option
-                value="${status}"
-                ${(row?.status || "Draft") === status ? "selected" : ""}
-              >${status}</option>
-            `).join("")}
-          </select>
-        </label>
-
-        <label class="zv-field">
-          Subtotal
-          <input name="subtotal" type="number" step="0.01" min="0"
-            value="${escapeHTML(row?.subtotal ?? 0)}">
-        </label>
-
-        <label class="zv-field">
-          Discount
-          <input name="discount" type="number" step="0.01" min="0"
-            value="${escapeHTML(row?.discount ?? 0)}">
-        </label>
-
-        <label class="zv-field">
-          Shipping
-          <input name="shipping" type="number" step="0.01" min="0"
-            value="${escapeHTML(row?.shipping ?? 0)}">
-        </label>
-
-        <label class="zv-field">
-          Other Charges
-          <input name="other_charges" type="number" step="0.01" min="0"
-            value="${escapeHTML(row?.other_charges ?? 0)}">
-        </label>
-
-        <label class="zv-field">
-          Total
-          <input name="total" id="document-total" type="number" step="0.01"
-            value="${escapeHTML(row?.total ?? 0)}" readonly>
-        </label>
-
-        <label class="zv-field">
-          Payment Terms
-          <input name="payment_terms"
-            value="${escapeHTML(row?.payment_terms || "")}">
-        </label>
-
-        <label class="zv-field">
-          Incoterms
-          <input name="incoterms"
-            value="${escapeHTML(row?.incoterms || "")}"
-            placeholder="EXW / FOB / CIF / DAP…">
-        </label>
-
-        <label class="zv-field">
-          Port of Loading
-          <input name="port_of_loading"
-            value="${escapeHTML(row?.port_of_loading || "")}">
-        </label>
-
-        <label class="zv-field">
-          Destination
-          <input name="destination"
-            value="${escapeHTML(row?.destination || "")}">
-        </label>
-
-        <label class="zv-field wide">
-          Seller Information (JSON)
-          <textarea name="seller_info" rows="5">${escapeHTML(jsonText(sellerInfo))}</textarea>
-        </label>
-
-        <label class="zv-field wide">
-          Buyer Information (JSON)
-          <textarea name="buyer_info" rows="5">${escapeHTML(jsonText(buyerInfo))}</textarea>
-        </label>
-
-        <label class="zv-field wide">
-          Shipping Information (JSON)
-          <textarea name="shipping_info" rows="5">${escapeHTML(jsonText(shippingInfo))}</textarea>
-        </label>
-
-        <label class="zv-field wide">
-          Product Items (JSON)
-          <textarea name="items" rows="9">${escapeHTML(jsonText(items))}</textarea>
-          <small class="zv-help">
-            Enter a JSON array. Example:
-            [{"name":"Hiking Backpack","quantity":10,"unit_price":12.5,"amount":125}]
-          </small>
-        </label>
-
-        <label class="zv-field wide">
-          Additional Information (JSON)
-          <textarea name="extra_data" rows="5">${escapeHTML(jsonText(extraData))}</textarea>
-          <small class="zv-help">
-            Use this field for document-specific information, such as packing details,
-            invoice references or contract terms.
-          </small>
-        </label>
-
-        <label class="zv-field wide">
-          Remarks
-          <textarea name="remarks" rows="3">${escapeHTML(row?.remarks || "")}</textarea>
-        </label>
-
-      </form>
-    `,
-
-    footer: `
-      <button class="zv-btn zv-btn-ghost" id="document-cancel" type="button">
-        Cancel
-      </button>
-
-      <div class="zv-modal-foot-right">
-        ${
-          isEditing
-            ? `
-              <button class="zv-btn zv-btn-ghost" id="document-export-xlsx" type="button">
-                Export Excel
-              </button>
-              <button class="zv-btn zv-btn-ghost" id="document-export-pdf" type="button">
-                Export PDF
-              </button>
-            `
-            : ""
-        }
-
-        <button
-          class="zv-btn zv-btn-primary"
-          id="document-save"
-          type="submit"
-          form="document-editor-form"
-        >Save Document</button>
-      </div>
-    `
-  });
-
-  const form = $("#document-editor-form", editor.root);
-  const saveButton = $("#document-save", editor.root);
-
-  $("#document-cancel", editor.root).addEventListener("click", editor.close);
-
-  function updateDocumentTotal() {
-    const subtotal = parseNumber(form.elements.subtotal.value);
-    const discount = parseNumber(form.elements.discount.value);
-    const shipping = parseNumber(form.elements.shipping.value);
-    const other = parseNumber(form.elements.other_charges.value);
-
-    form.elements.total.value = (
-      subtotal - discount + shipping + other
-    ).toFixed(2);
-  }
-
-  [
-    "subtotal",
-    "discount",
-    "shipping",
-    "other_charges"
-  ].forEach(name => {
-    form.elements[name].addEventListener("input", updateDocumentTotal);
-  });
-
-  const customerSelect = form.elements.customer_id;
-
-  customerSelect.addEventListener("change", () => {
-    const customer = customers.find(item => item.id === customerSelect.value);
-    if (!customer) return;
-
-    if (!form.elements.customer_name.value.trim()) {
-      form.elements.customer_name.value =
-        customer.company_name || customer.name || "";
-    }
-
-    if (!form.elements.buyer_info.value.trim() || form.elements.buyer_info.value === "{}") {
-      form.elements.buyer_info.value = jsonText({
-        name: customer.name || "",
-        company_name: customer.company_name || "",
-        country: customer.country || "",
-        email: customer.email || ""
-      });
-    }
-  });
-
-  $("#document-export-xlsx", editor.root)?.addEventListener("click", () => {
-    exportDocumentExcel(row);
-  });
-
-  $("#document-export-pdf", editor.root)?.addEventListener("click", () => {
-    exportDocumentPDF(row);
-  });
-
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (isSaving) return;
-
-    isSaving = true;
-    setButtonBusy(saveButton, true, "Saving…");
-
-    try {
-      const values = new FormData(form);
-
-      const parseJSONField = (name, fallback) => {
-        const raw = String(values.get(name) || "").trim();
-        if (!raw) return fallback;
-
-        try {
-          return JSON.parse(raw);
-        } catch {
-          throw new Error(`${name.replaceAll("_", " ")} must contain valid JSON.`);
-        }
-      };
-
-      const selectedCustomerId = String(values.get("customer_id") || "") || null;
-      const selectedCustomer = customers.find(item => item.id === selectedCustomerId);
-
-      const customerName = String(values.get("customer_name") || "").trim()
-        || (selectedCustomer
-          ? selectedCustomer.company_name || selectedCustomer.name
-          : null);
-
-      const subtotal = parseNumber(values.get("subtotal"));
-      const discount = parseNumber(values.get("discount"));
-      const shipping = parseNumber(values.get("shipping"));
-      const otherCharges = parseNumber(values.get("other_charges"));
-
-      const payload = {
-        customer_id: selectedCustomerId,
-        customer_name: customerName,
-        document_title: String(values.get("document_title") || "").trim() || null,
-        currency: String(values.get("currency") || "USD"),
-        status: String(values.get("status") || "Draft"),
-        subtotal,
-        discount,
-        shipping,
-        other_charges: otherCharges,
-        total: subtotal - discount + shipping + otherCharges,
-        valid_until: String(values.get("valid_until") || "") || null,
-        due_date: String(values.get("due_date") || "") || null,
-        payment_terms: String(values.get("payment_terms") || "").trim() || null,
-        incoterms: String(values.get("incoterms") || "").trim() || null,
-        port_of_loading: String(values.get("port_of_loading") || "").trim() || null,
-        destination: String(values.get("destination") || "").trim() || null,
-        seller_info: parseJSONField("seller_info", {}),
-        buyer_info: parseJSONField("buyer_info", {}),
-        shipping_info: parseJSONField("shipping_info", {}),
-        items: parseJSONField("items", []),
-        extra_data: parseJSONField("extra_data", {}),
-        remarks: String(values.get("remarks") || "").trim() || null,
-        updated_at: new Date().toISOString()
-      };
-
-      if (!Array.isArray(payload.items)) {
-        throw new Error("Product Items must be a JSON array.");
-      }
-
-      if (row) {
-        /*
-          Do not send document_type, document_date, document_no,
-          document_group_id or related_document_id.
-          The database trigger locks these values after creation.
-        */
         const { error } = await sb
-          .from("documents")
-          .update(payload)
-          .eq("id", row.id);
-
-        if (error) throw error;
-
-      } else {
-        payload.document_type = String(values.get("document_type") || "QUO");
-        payload.document_date = String(values.get("document_date") || dateInputValue());
-
-        const { error } = await sb
-          .from("documents")
+          .from(module)
           .insert(payload);
 
         if (error) throw error;
@@ -1882,12 +1150,12 @@ async function openDocumentEditor(row) {
       isSaving = false;
       editor.close();
 
-      showToast(row ? "Document updated." : "Document created.");
-      await navigateTo("documents");
+      showToast(row ? "Product updated." : "Product created.");
+      await navigateTo("products");
 
     } catch (error) {
-      console.error("Save document error:", error);
-      showToast(error.message || "Unable to save document.", true);
+      console.error("Save product error:", error);
+      showToast(error.message || "Unable to save product.", true);
 
     } finally {
       isSaving = false;
@@ -1900,219 +1168,163 @@ async function openDocumentEditor(row) {
 }
 
 /* ========================================
-   16. DOCUMENTS - EXCEL EXPORT
+   13. SUPPORT MESSAGE EDITOR
 ======================================== */
 
-async function loadExcelLibrary() {
-  if (window.XLSX) return window.XLSX;
+function openSupportMessageEditor(row) {
+  const editor = openModal({
+    title: "Customer Message",
 
-  await new Promise((resolve, reject) => {
-    const existing = document.querySelector(
-      'script[data-zv-xlsx="true"]'
-    );
+    subtitle: "Read the enquiry and manage your support reply.",
 
-    if (existing) {
-      existing.addEventListener("load", resolve, { once: true });
-      existing.addEventListener("error", reject, { once: true });
-      return;
-    }
+    wide: true,
 
-    const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-    script.dataset.zvXlsx = "true";
-    script.onload = resolve;
-    script.onerror = () => reject(new Error("Unable to load Excel export library."));
-    document.head.append(script);
+    body: `
+      <div class="zv-form-grid">
+
+        <label class="zv-field">
+          Customer Name
+          <input value="${escapeHTML(row.name || "")}" readonly>
+        </label>
+
+        <label class="zv-field">
+          Email
+          <input value="${escapeHTML(row.email || "")}" readonly>
+        </label>
+
+        <label class="zv-field">
+          Country
+          <input value="${escapeHTML(row.country || "")}" readonly>
+        </label>
+
+        <label class="zv-field">
+          Received
+          <input value="${escapeHTML(formatDate(row.created_at, true))}" readonly>
+        </label>
+
+        <label class="zv-field wide">
+          Customer Message
+          <textarea rows="7" readonly>${escapeHTML(row.message || "")}</textarea>
+        </label>
+
+        <label class="zv-field">
+          Message Status
+          <select id="support-status">
+            ${SUPPORT_STATUSES.map(status => `
+              <option
+                value="${status}"
+                ${String(row.status || "new") === status ? "selected" : ""}
+              >${status.replaceAll("_", " ")}</option>
+            `).join("")}
+          </select>
+        </label>
+
+        <label class="zv-field wide">
+          Admin Reply
+          <textarea
+            id="support-admin-reply"
+            rows="7"
+            placeholder="Write your reply here..."
+          >${escapeHTML(row.admin_reply || "")}</textarea>
+
+          <small class="zv-help">
+            This reply is saved in the admin inbox. It is not automatically emailed to the customer.
+          </small>
+        </label>
+
+      </div>
+    `,
+
+    footer: `
+      <button
+        class="zv-btn zv-btn-ghost"
+        id="support-delete"
+        type="button"
+      >Delete Message</button>
+
+      <div class="zv-modal-foot-right">
+        <button
+          class="zv-btn zv-btn-ghost"
+          id="support-cancel"
+          type="button"
+        >Close</button>
+
+        <button
+          class="zv-btn zv-btn-primary"
+          id="support-save"
+          type="button"
+        >Save Reply</button>
+      </div>
+    `
   });
 
-  if (!window.XLSX) {
-    throw new Error("Excel export library is unavailable.");
-  }
+  const saveButton = $("#support-save", editor.root);
+  const deleteButton = $("#support-delete", editor.root);
 
-  return window.XLSX;
-}
+  $("#support-cancel", editor.root).addEventListener("click", editor.close);
 
-function documentExportRows(doc) {
-  const seller = safeJSON(doc.seller_info, {});
-  const buyer = safeJSON(doc.buyer_info, {});
-  const shippingInfo = safeJSON(doc.shipping_info, {});
-  const extra = safeJSON(doc.extra_data, {});
-  const items = safeJSON(doc.items, []);
+  deleteButton.addEventListener("click", async () => {
+    await deleteRecord("support_messages", row, editor);
+  });
 
-  const summary = [
-    ["Document Title", doc.document_title || DOCUMENT_TYPES[doc.document_type] || ""],
-    ["Document Number", doc.document_no || ""],
-    ["Document Type", doc.document_type || ""],
-    ["Document Date", doc.document_date || ""],
-    ["Customer", doc.customer_name || ""],
-    ["Currency", doc.currency || "USD"],
-    ["Status", doc.status || ""],
-    ["Valid Until", doc.valid_until || ""],
-    ["Due Date", doc.due_date || ""],
-    ["Subtotal", Number(doc.subtotal || 0)],
-    ["Discount", Number(doc.discount || 0)],
-    ["Shipping", Number(doc.shipping || 0)],
-    ["Other Charges", Number(doc.other_charges || 0)],
-    ["Total", Number(doc.total || 0)],
-    ["Payment Terms", doc.payment_terms || ""],
-    ["Incoterms", doc.incoterms || ""],
-    ["Port of Loading", doc.port_of_loading || ""],
-    ["Destination", doc.destination || ""],
-    ["Remarks", doc.remarks || ""],
-    ["Seller Information", jsonText(seller)],
-    ["Buyer Information", jsonText(buyer)],
-    ["Shipping Information", jsonText(shippingInfo)],
-    ["Additional Information", jsonText(extra)]
-  ];
+  saveButton.addEventListener("click", async () => {
+    if (isSaving) return;
 
-  return { summary, items };
-}
+    const status = $("#support-status", editor.root).value;
+    const adminReply = $("#support-admin-reply", editor.root).value.trim();
 
-async function exportDocumentExcel(doc) {
-  try {
-    const XLSX = await loadExcelLibrary();
-    const { summary, items } = documentExportRows(doc);
+    isSaving = true;
+    setButtonBusy(saveButton, true, "Saving…");
 
-    const workbook = XLSX.utils.book_new();
+    try {
+      const payload = {
+        status,
+        admin_reply: adminReply || null,
+        updated_at: new Date().toISOString()
+      };
 
-    const documentSheet = XLSX.utils.aoa_to_sheet([
-      ["ZEVORA DOCUMENT"],
-      [],
-      ["Field", "Value"],
-      ...summary
-    ]);
+      if (status === "replied" && adminReply) {
+        payload.replied_at = new Date().toISOString();
+      }
 
-    const itemRows = Array.isArray(items) ? items : [];
+      const { error } = await sb
+        .from("support_messages")
+        .update(payload)
+        .eq("id", row.id);
 
-    const itemSheet = itemRows.length
-      ? XLSX.utils.json_to_sheet(itemRows)
-      : XLSX.utils.aoa_to_sheet([
-          ["No product items"]
-        ]);
+      if (error) throw error;
 
-    XLSX.utils.book_append_sheet(workbook, documentSheet, "Document");
-    XLSX.utils.book_append_sheet(workbook, itemSheet, "Items");
+      isSaving = false;
+      editor.close();
 
-    const filename = `${doc.document_no || "ZEVORA-Document"}.xlsx`;
-    XLSX.writeFile(workbook, filename);
+      showToast("Support message updated.");
+      await navigateTo("support_messages");
 
-  } catch (error) {
-    console.error("Excel export error:", error);
-    showToast(error.message || "Excel export failed.", true);
-  }
+    } catch (error) {
+      console.error("Save support message error:", error);
+      showToast(error.message || "Unable to save support message.", true);
+
+    } finally {
+      isSaving = false;
+
+      if (document.body.contains(saveButton)) {
+        setButtonBusy(saveButton, false);
+      }
+    }
+  });
 }
 
 /* ========================================
-   17. DOCUMENTS - PDF / PRINT EXPORT
+   14. DELETE RECORD
 ======================================== */
 
-function exportDocumentPDF(doc) {
-  const { summary, items } = documentExportRows(doc);
+async function deleteRecord(table, row, editor = null) {
+  const label = table === "support_messages"
+    ? "this customer message"
+    : "this product";
 
-  const summaryHTML = summary.map(([label, value]) => `
-    <tr>
-      <th>${escapeHTML(label)}</th>
-      <td>${escapeHTML(value)}</td>
-    </tr>
-  `).join("");
-
-  const itemRows = Array.isArray(items) ? items : [];
-
-  const itemKeys = itemRows.length
-    ? [...new Set(itemRows.flatMap(item => Object.keys(item || {})))]
-    : [];
-
-  const itemHTML = itemRows.length
-    ? `
-      <table>
-        <thead>
-          <tr>${itemKeys.map(key => `<th>${escapeHTML(key)}</th>`).join("")}</tr>
-        </thead>
-        <tbody>
-          ${itemRows.map(item => `
-            <tr>
-              ${itemKeys.map(key => `<td>${escapeHTML(item?.[key] ?? "")}</td>`).join("")}
-            </tr>
-          `).join("")}
-        </tbody>
-      </table>
-    `
-    : "<p>No product items.</p>";
-
-  const printWindow = window.open("", "_blank");
-
-  if (!printWindow) {
-    showToast("Please allow pop-ups to export PDF.", true);
-    return;
-  }
-
-  printWindow.document.write(`
-    <!doctype html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>${escapeHTML(doc.document_no || "ZEVORA Document")}</title>
-      <style>
-        body {
-          font-family: Arial, sans-serif;
-          color: #263a31;
-          padding: 36px;
-          font-size: 12px;
-        }
-        h1 { font-size: 22px; margin-bottom: 5px; }
-        h2 { font-size: 15px; margin-top: 28px; }
-        p { color: #64746c; }
-        table {
-          width: 100%;
-          border-collapse: collapse;
-          margin-top: 12px;
-        }
-        th, td {
-          border: 1px solid #dce5df;
-          padding: 8px;
-          text-align: left;
-          vertical-align: top;
-          word-break: break-word;
-        }
-        th { background: #f1f6f2; }
-        .brand {
-          color: #4f8f78;
-          letter-spacing: 3px;
-          font-weight: 700;
-        }
-        @media print {
-          body { padding: 0; }
-        }
-      </style>
-    </head>
-    <body>
-      <div class="brand">ZEVORA CHINA SOURCING</div>
-      <h1>${escapeHTML(doc.document_title || DOCUMENT_TYPES[doc.document_type] || "Document")}</h1>
-      <p>${escapeHTML(doc.document_no || "")}</p>
-
-      <h2>Document Information</h2>
-      <table><tbody>${summaryHTML}</tbody></table>
-
-      <h2>Product Items</h2>
-      ${itemHTML}
-
-      <script>
-        window.onload = () => window.print();
-      <\/script>
-    </body>
-    </html>
-  `);
-
-  printWindow.document.close();
-}
-
-/* ========================================
-   18. DELETE RECORD
-======================================== */
-
-async function deleteRecord(table, row) {
   const confirmed = window.confirm(
-    `Delete this ${getModuleSingular(table).toLowerCase()} record? This cannot be undone.`
+    `Delete ${label}? This cannot be undone.`
   );
 
   if (!confirmed) return;
@@ -2125,7 +1337,16 @@ async function deleteRecord(table, row) {
 
     if (error) throw error;
 
-    showToast("Record deleted.");
+    if (editor) {
+      editor.close();
+    }
+
+    showToast(
+      table === "support_messages"
+        ? "Customer message deleted."
+        : "Product deleted."
+    );
+
     await navigateTo(table);
 
   } catch (error) {
@@ -2135,7 +1356,7 @@ async function deleteRecord(table, row) {
 }
 
 /* ========================================
-   19. START APPLICATION
+   15. START APPLICATION
 ======================================== */
 
 boot().catch(error => {
