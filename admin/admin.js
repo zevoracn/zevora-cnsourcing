@@ -1,9 +1,9 @@
-
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 /* ========================================
    ZEVORA ADMIN
-   Modules: Dashboard / Customers / Products / Suppliers
+   Modules: Overview / Customers / Products /
+            Suppliers / Documents
 ======================================== */
 
 const SUPABASE_URL = "https://hgsaxmzwpqgashdjxjjy.supabase.co";
@@ -19,6 +19,26 @@ const ALLOWED_IMAGE_MIME = new Set([
   "image/gif",
   "image/avif"
 ]);
+
+const DOCUMENT_TYPES = {
+  PI: "Proforma Invoice",
+  CI: "Commercial Invoice",
+  PL: "Packing List",
+  QUO: "Quotation",
+  CT: "Sales Contract"
+};
+
+const CURRENCIES = ["USD", "EUR", "GBP", "JPY", "CNY", "AUD", "CAD"];
+
+const DOCUMENT_STATUSES = [
+  "Draft",
+  "Pending",
+  "Sent",
+  "Accepted",
+  "Paid",
+  "Completed",
+  "Cancelled"
+];
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -114,15 +134,25 @@ const MODULES = {
       ["phone", "Phone", "text"],
       ["address", "Address", "textarea"],
       ["website", "Website", "url"],
-      [
-        "status",
-        "Status",
-        "select",
-        true,
-        ["potential", "active", "inactive"]
-      ],
+      ["status", "Status", "select", true, ["potential", "active", "inactive"]],
       ["notes", "Notes", "textarea"]
     ]
+  },
+
+  documents: {
+    title: "Documents",
+    subtitle: "Create and manage quotations, invoices, packing lists and contracts.",
+    columns: [
+      "document_no",
+      "document_title",
+      "document_type",
+      "customer_name",
+      "document_date",
+      "currency",
+      "total",
+      "status"
+    ],
+    fields: []
   }
 };
 
@@ -178,12 +208,35 @@ function formatDate(value, includeTime = false) {
   ).format(date);
 }
 
+function dateInputValue(value) {
+  if (!value) return new Date().toISOString().slice(0, 10);
+  return String(value).slice(0, 10);
+}
+
 function slugify(value) {
   return String(value || "")
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+}
+
+function safeJSON(value, fallback) {
+  if (value === null || value === undefined || value === "") {
+    return fallback;
+  }
+
+  if (typeof value === "object") return value;
+
+  try {
+    return JSON.parse(value);
+  } catch {
+    return fallback;
+  }
+}
+
+function jsonText(value) {
+  return JSON.stringify(value ?? {}, null, 2);
 }
 
 function showToast(message, isError = false) {
@@ -197,8 +250,8 @@ function showToast(message, isError = false) {
       position:fixed;
       right:22px;
       bottom:22px;
-      z-index:999;
-      max-width:min(420px,calc(100vw - 32px));
+      z-index:9999;
+      max-width:min(460px,calc(100vw - 32px));
       padding:13px 16px;
       border-radius:11px;
       background:#315f4b;
@@ -218,12 +271,11 @@ function showToast(message, isError = false) {
 
   toastTimer = setTimeout(() => {
     node.hidden = true;
-  }, 3600);
+  }, 4200);
 }
 
 function setLoginMessage(message, isError = true) {
   const node = $("#login-message");
-
   if (!node) return;
 
   node.textContent = message;
@@ -232,9 +284,7 @@ function setLoginMessage(message, isError = true) {
 
 function setLoading(container, message = "Loading workspace…") {
   container.innerHTML = `
-    <div class="zv-loading">
-      ${escapeHTML(message)}
-    </div>
+    <div class="zv-loading">${escapeHTML(message)}</div>
   `;
 }
 
@@ -258,18 +308,40 @@ function setButtonBusy(button, busy, label = "Saving…") {
 }
 
 function setApplicationVisible(isVisible) {
-  $("#login-panel").hidden = isVisible;
-  $("#app").hidden = !isVisible;
+  const login = $("#login-panel");
+  const app = $("#app");
+
+  if (login) login.hidden = isVisible;
+  if (app) app.hidden = !isVisible;
 }
 
 function getModuleSingular(module) {
   const names = {
     customers: "Customer",
     products: "Product",
-    suppliers: "Supplier"
+    suppliers: "Supplier",
+    documents: "Document"
   };
 
   return names[module] || module;
+}
+
+function money(value, currency = "USD") {
+  const amount = Number(value || 0);
+
+  try {
+    return new Intl.NumberFormat("en-GB", {
+      style: "currency",
+      currency
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount.toFixed(2)}`;
+  }
+}
+
+function parseNumber(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : 0;
 }
 
 /* ========================================
@@ -300,17 +372,20 @@ async function enterWorkspace(user) {
   try {
     currentProfile = await getProfile(user);
 
-    $("#user-email").textContent = user.email || "";
+    const email = $("#user-email");
+    const name = $("#sidebar-user-name");
+    const role = $("#sidebar-user-role");
 
-    $("#sidebar-user-name").textContent =
-      currentProfile.full_name ||
-      user.email ||
-      "ZEVORA Team";
+    if (email) email.textContent = user.email || "";
 
-    $("#sidebar-user-role").textContent = currentProfile.role;
+    if (name) {
+      name.textContent =
+        currentProfile.full_name || user.email || "ZEVORA Team";
+    }
+
+    if (role) role.textContent = currentProfile.role;
 
     setApplicationVisible(true);
-
     await navigateTo("dashboard");
 
   } catch (error) {
@@ -320,42 +395,44 @@ async function enterWorkspace(user) {
 
     setApplicationVisible(false);
 
-    setLoginMessage(
-      error.message || "Unable to open workspace."
-    );
+    setLoginMessage(error.message || "Unable to open workspace.");
   }
 }
 
 async function boot() {
-  $("#login-form").addEventListener("submit", async event => {
-    event.preventDefault();
+  const loginForm = $("#login-form");
 
-    const form = event.currentTarget;
-    const button = $("button[type='submit']", form);
-    const values = new FormData(form);
+  if (loginForm) {
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
 
-    setButtonBusy(button, true, "Signing in…");
-    setLoginMessage("");
+      const form = event.currentTarget;
+      const button = $("button[type='submit']", form);
+      const values = new FormData(form);
 
-    try {
-      const { data, error } = await sb.auth.signInWithPassword({
-        email: values.get("email"),
-        password: values.get("password")
-      });
+      setButtonBusy(button, true, "Signing in…");
+      setLoginMessage("");
 
-      if (error) throw error;
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({
+          email: values.get("email"),
+          password: values.get("password")
+        });
 
-      await enterWorkspace(data.user);
+        if (error) throw error;
 
-    } catch (error) {
-      setLoginMessage(error.message || "Sign in failed.");
+        await enterWorkspace(data.user);
 
-    } finally {
-      setButtonBusy(button, false);
-    }
-  });
+      } catch (error) {
+        setLoginMessage(error.message || "Sign in failed.");
 
-  $("#sign-out").addEventListener("click", async () => {
+      } finally {
+        setButtonBusy(button, false);
+      }
+    });
+  }
+
+  $("#sign-out")?.addEventListener("click", async () => {
     const { error } = await sb.auth.signOut();
 
     if (error) {
@@ -370,12 +447,11 @@ async function boot() {
     setLoginMessage("You have signed out.", false);
   });
 
-  $("#side-nav").addEventListener("click", event => {
+  $("#side-nav")?.addEventListener("click", event => {
     const button = event.target.closest("[data-view]");
+    if (!button) return;
 
-    if (button) {
-      navigateTo(button.dataset.view);
-    }
+    navigateTo(button.dataset.view);
   });
 
   const { data } = await sb.auth.getSession();
@@ -386,7 +462,7 @@ async function boot() {
     setApplicationVisible(false);
   }
 
-  sb.auth.onAuthStateChange((event, session) => {
+  sb.auth.onAuthStateChange(event => {
     if (event === "SIGNED_OUT") {
       signedInUser = null;
       currentProfile = null;
@@ -404,12 +480,11 @@ async function navigateTo(view) {
     "dashboard",
     "customers",
     "products",
-    "suppliers"
+    "suppliers",
+    "documents"
   ];
 
-  currentView = allowedViews.includes(view)
-    ? view
-    : "dashboard";
+  currentView = allowedViews.includes(view) ? view : "dashboard";
 
   $$("#side-nav [data-view]").forEach(button => {
     button.classList.toggle(
@@ -418,18 +493,25 @@ async function navigateTo(view) {
     );
   });
 
-  $("#view-title").textContent =
-    currentView === "dashboard"
-      ? "Overview"
-      : MODULES[currentView].title;
+  const title = $("#view-title");
+
+  if (title) {
+    title.textContent =
+      currentView === "dashboard"
+        ? "Overview"
+        : MODULES[currentView].title;
+  }
 
   const area = $("#view-content");
+  if (!area) return;
 
   setLoading(area);
 
   try {
     if (currentView === "dashboard") {
       await renderDashboard(area);
+    } else if (currentView === "documents") {
+      await renderDocuments(area);
     } else {
       await renderModule(area, currentView);
     }
@@ -452,10 +534,7 @@ async function navigateTo(view) {
 async function getCount(table) {
   const { count, error } = await sb
     .from(table)
-    .select("id", {
-      count: "exact",
-      head: true
-    });
+    .select("id", { count: "exact", head: true });
 
   if (error) throw error;
 
@@ -463,16 +542,25 @@ async function getCount(table) {
 }
 
 async function renderDashboard(area) {
-  const [customers, products, suppliers] = await Promise.all([
+  const [customers, products, suppliers, documents] = await Promise.all([
     getCount("customers"),
     getCount("products"),
-    getCount("suppliers")
+    getCount("suppliers"),
+    getCount("documents")
   ]);
 
   const cards = [
     ["Customers", customers, "◎", "Buyer records"],
     ["Products", products, "▦", "Catalogue entries"],
-    ["Suppliers", suppliers, "▤", "Factory contacts"]
+    ["Suppliers", suppliers, "▤", "Factory contacts"],
+    ["Documents", documents, "▧", "Business documents"]
+  ];
+
+  const shortcuts = [
+    ["customers", "Customers", "Maintain buyer contacts and company details."],
+    ["products", "Products", "Update product descriptions, images and supplier links."],
+    ["suppliers", "Suppliers", "Keep factory contacts and sourcing notes."],
+    ["documents", "Documents", "Create quotations, invoices, packing lists and contracts."]
   ];
 
   area.innerHTML = `
@@ -487,12 +575,11 @@ async function renderDashboard(area) {
       ${cards.map(card => `
         <article class="zv-stat">
           <div class="zv-stat-top">
-            <span>${card[0]}</span>
+            <span>${escapeHTML(card[0])}</span>
             <span class="zv-stat-icon">${card[2]}</span>
           </div>
-
           <strong>${card[1]}</strong>
-          <small>${card[3]}</small>
+          <small>${escapeHTML(card[3])}</small>
         </article>
       `).join("")}
     </div>
@@ -506,31 +593,15 @@ async function renderDashboard(area) {
       </div>
 
       <div class="zv-shortcuts">
-        ${[
-          [
-            "customers",
-            "Customers",
-            "Maintain buyer contacts and company details."
-          ],
-          [
-            "products",
-            "Products",
-            "Update product descriptions, images and supplier links."
-          ],
-          [
-            "suppliers",
-            "Suppliers",
-            "Keep factory contacts and sourcing notes."
-          ]
-        ].map(item => `
+        ${shortcuts.map(item => `
           <button
             class="zv-shortcut"
             type="button"
             data-shortcut="${item[0]}"
           >
             <span>
-              <strong>${item[1]}</strong>
-              <small>${item[2]}</small>
+              <strong>${escapeHTML(item[1])}</strong>
+              <small>${escapeHTML(item[2])}</small>
             </span>
             <b>↗</b>
           </button>
@@ -571,28 +642,29 @@ function displayCell(table, key, row) {
     `;
   }
 
-  if (key === "created_at" || key === "updated_at") {
+  if (key === "document_type") {
+    return escapeHTML(DOCUMENT_TYPES[value] || value || "—");
+  }
+
+  if (key === "total") {
+    return escapeHTML(money(value, row.currency));
+  }
+
+  if (key === "document_date" || key === "created_at" || key === "updated_at") {
     return escapeHTML(formatDate(value));
   }
 
-  if (
-    key === "product_code" ||
-    key === "customer_no" ||
-    key === "supplier_no"
-  ) {
-    return `
-      <span class="zv-cell-main">
-        ${escapeHTML(value || "—")}
-      </span>
-    `;
+  if ([
+    "product_code",
+    "customer_no",
+    "supplier_no",
+    "document_no"
+  ].includes(key)) {
+    return `<span class="zv-cell-main">${escapeHTML(value || "—")}</span>`;
   }
 
-  if (key === "name") {
-    return `
-      <span class="zv-cell-main">
-        ${escapeHTML(value || "—")}
-      </span>
-    `;
+  if (key === "name" || key === "document_title") {
+    return `<span class="zv-cell-main">${escapeHTML(value || "—")}</span>`;
   }
 
   return escapeHTML(value || "—");
@@ -641,7 +713,6 @@ function renderModuleRows(rows, config, module) {
       ${config.columns.map(key => `
         <td>${displayCell(module, key, row)}</td>
       `).join("")}
-
       <td>${actionButtons(row)}</td>
     </tr>
   `).join("");
@@ -653,9 +724,7 @@ async function renderModule(area, module) {
   const { data, error } = await sb
     .from(module)
     .select("*")
-    .order("created_at", {
-      ascending: false
-    })
+    .order("created_at", { ascending: false })
     .limit(500);
 
   if (error) throw error;
@@ -663,9 +732,7 @@ async function renderModule(area, module) {
   activeRows = data || [];
 
   const headers = config.columns
-    .map(key => `
-      <th>${escapeHTML(key.replaceAll("_", " "))}</th>
-    `)
+    .map(key => `<th>${escapeHTML(key.replaceAll("_", " "))}</th>`)
     .join("");
 
   area.innerHTML = `
@@ -682,11 +749,7 @@ async function renderModule(area, module) {
           placeholder="Search ${escapeHTML(config.title.toLowerCase())}…"
         >
 
-        <button
-          class="zv-btn zv-btn-primary"
-          id="add-record"
-          type="button"
-        >
+        <button class="zv-btn zv-btn-primary" id="add-record" type="button">
           ＋ Add ${escapeHTML(getModuleSingular(module))}
         </button>
       </div>
@@ -702,13 +765,7 @@ async function renderModule(area, module) {
 
       <div class="zv-table-wrap">
         <table class="zv-table">
-          <thead>
-            <tr>
-              ${headers}
-              <th>Actions</th>
-            </tr>
-          </thead>
-
+          <thead><tr>${headers}<th>Actions</th></tr></thead>
           <tbody id="module-rows">
             ${renderModuleRows(activeRows, config, module)}
           </tbody>
@@ -741,15 +798,17 @@ async function renderModule(area, module) {
 
 async function handleTableAction(event, module) {
   const button = event.target.closest("[data-action]");
-
   if (!button) return;
 
   const row = activeRows.find(item => item.id === button.dataset.id);
-
   if (!row) return;
 
   if (button.dataset.action === "edit") {
-    openModuleEditor(module, row);
+    if (module === "documents") {
+      openDocumentEditor(row);
+    } else {
+      openModuleEditor(module, row);
+    }
   }
 
   if (button.dataset.action === "delete") {
@@ -763,18 +822,13 @@ async function handleTableAction(event, module) {
 
 function fieldMarkup(field, value) {
   const [name, label, type, required, options] = field;
-
   const safeValue = value ?? "";
   const requiredAttr = required ? "required" : "";
 
   if (type === "checkbox") {
     return `
       <label class="zv-field zv-checkline">
-        <input
-          name="${name}"
-          type="checkbox"
-          ${safeValue ? "checked" : ""}
-        >
+        <input name="${name}" type="checkbox" ${safeValue ? "checked" : ""}>
         ${escapeHTML(label)}
       </label>
     `;
@@ -784,15 +838,12 @@ function fieldMarkup(field, value) {
     return `
       <label class="zv-field">
         ${escapeHTML(label)}
-
         <select name="${name}" ${requiredAttr}>
           ${(options || []).map(option => `
             <option
               value="${escapeHTML(option)}"
               ${String(safeValue) === option ? "selected" : ""}
-            >
-              ${escapeHTML(option)}
-            </option>
+            >${escapeHTML(option)}</option>
           `).join("")}
         </select>
       </label>
@@ -803,7 +854,6 @@ function fieldMarkup(field, value) {
     return `
       <label class="zv-field wide">
         ${escapeHTML(label)}
-
         <textarea name="${name}" ${requiredAttr}>${escapeHTML(safeValue)}</textarea>
       </label>
     `;
@@ -812,7 +862,6 @@ function fieldMarkup(field, value) {
   return `
     <label class="zv-field">
       ${escapeHTML(label)}
-
       <input
         name="${name}"
         type="${type}"
@@ -836,6 +885,10 @@ function openModal({
 }) {
   const root = $("#modal-root");
 
+  if (!root) {
+    throw new Error("Modal container #modal-root was not found.");
+  }
+
   root.innerHTML = `
     <div class="zv-modal-backdrop">
       <section
@@ -848,21 +901,12 @@ function openModal({
             <h2>${escapeHTML(title)}</h2>
             <p>${escapeHTML(subtitle)}</p>
           </div>
-
-          <button
-            class="zv-modal-close"
-            type="button"
-            aria-label="Close"
-          >×</button>
+          <button class="zv-modal-close" type="button" aria-label="Close">×</button>
         </header>
 
-        <div class="zv-modal-body">
-          ${body}
-        </div>
+        <div class="zv-modal-body">${body}</div>
 
-        <footer class="zv-modal-foot">
-          ${footer}
-        </footer>
+        <footer class="zv-modal-foot">${footer}</footer>
       </section>
     </div>
   `;
@@ -871,24 +915,18 @@ function openModal({
 
   const close = () => {
     if (isSaving) return;
-
     root.innerHTML = "";
-
     document.removeEventListener("keydown", onKey);
   };
 
   const onKey = event => {
-    if (event.key === "Escape") {
-      close();
-    }
+    if (event.key === "Escape") close();
   };
 
   $(".zv-modal-close", root).addEventListener("click", close);
 
   backdrop.addEventListener("click", event => {
-    if (event.target === backdrop) {
-      close();
-    }
+    if (event.target === backdrop) close();
   });
 
   document.addEventListener("keydown", onKey);
@@ -904,34 +942,12 @@ function openModal({
    10. PRODUCT SUPPLIER RELATIONSHIPS
 ======================================== */
 
-/*
-  Existing supplier_products records are preserved.
-
-  Existing supplier links:
-  - Keep unchanged.
-  - Do not overwrite unit_cost.
-  - Do not overwrite currency.
-  - Do not overwrite MOQ.
-  - Do not overwrite lead_time_days.
-  - Do not overwrite notes.
-
-  New links:
-  - Insert only new supplier/product pairs.
-
-  Removed links:
-  - Delete only unchecked relationships.
-*/
-
 async function syncProductSuppliers(productId, selectedSupplierIds) {
   if (!productId) {
     throw new Error("Product ID is missing.");
   }
 
-  const selected = [
-    ...new Set(
-      selectedSupplierIds.filter(Boolean)
-    )
-  ];
+  const selected = [...new Set(selectedSupplierIds.filter(Boolean))];
 
   if (!selected.length) {
     throw new Error("At least one supplier is required.");
@@ -945,15 +961,11 @@ async function syncProductSuppliers(productId, selectedSupplierIds) {
   if (fetchError) throw fetchError;
 
   const existing = existingRows || [];
-
-  const existingSupplierIds = new Set(
-    existing.map(item => item.supplier_id)
-  );
-
+  const existingIds = new Set(existing.map(item => item.supplier_id));
   const selectedSet = new Set(selected);
 
   const additions = selected
-    .filter(id => !existingSupplierIds.has(id))
+    .filter(id => !existingIds.has(id))
     .map(supplierId => ({
       product_id: productId,
       supplier_id: supplierId
@@ -990,11 +1002,7 @@ function renderImageThumbs(container, images) {
 
   container.innerHTML = images.map((url, index) => `
     <div class="zv-image-thumb">
-      <img
-        src="${escapeHTML(url)}"
-        alt="Product image ${index + 1}"
-      >
-
+      <img src="${escapeHTML(url)}" alt="Product image ${index + 1}">
       <button
         type="button"
         data-remove-image="${index}"
@@ -1018,11 +1026,13 @@ async function uploadProductImages(files) {
 
     const extension = (
       file.name.split(".").pop() || "jpg"
-    )
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "") || "jpg";
+    ).toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
 
-    const path = `products/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+    const uniqueId = globalThis.crypto?.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+    const path = `products/${uniqueId}.${extension}`;
 
     const { error } = await sb.storage
       .from(STORAGE_BUCKET)
@@ -1039,9 +1049,7 @@ async function uploadProductImages(files) {
       .getPublicUrl(path);
 
     if (!data?.publicUrl) {
-      throw new Error(
-        "Image uploaded but the public URL could not be created."
-      );
+      throw new Error("Image uploaded but the public URL could not be created.");
     }
 
     uploadedUrls.push(data.publicUrl);
@@ -1051,7 +1059,7 @@ async function uploadProductImages(files) {
 }
 
 /* ========================================
-   12. PRODUCT / CUSTOMER / SUPPLIER EDITOR
+   12. CUSTOMER / PRODUCT / SUPPLIER EDITOR
 ======================================== */
 
 async function openModuleEditor(module, row) {
@@ -1068,15 +1076,12 @@ async function openModuleEditor(module, row) {
   let suppliers = [];
   let selectedSupplierIds = new Set();
 
-  /* Load supplier choices for products. */
   if (isProduct) {
     try {
       const { data: supplierRows, error: supplierError } = await sb
         .from("suppliers")
         .select("id,name,country,status")
-        .order("name", {
-          ascending: true
-        });
+        .order("name", { ascending: true });
 
       if (supplierError) throw supplierError;
 
@@ -1097,12 +1102,7 @@ async function openModuleEditor(module, row) {
 
     } catch (error) {
       console.error("Load product suppliers error:", error);
-
-      showToast(
-        error.message || "Unable to load suppliers.",
-        true
-      );
-
+      showToast(error.message || "Unable to load suppliers.", true);
       return;
     }
   }
@@ -1111,54 +1111,47 @@ async function openModuleEditor(module, row) {
     .map(field => fieldMarkup(field, row?.[field[0]]))
     .join("");
 
-  /* Supplier multi-select area. */
+  /*
+    Supplier selection is now a native multi-select dropdown.
+    Existing links remain selected when editing.
+  */
   const supplierHTML = isProduct ? `
-    <div class="zv-field wide zv-supplier-section">
-      <span>
-        Linked Suppliers
-        <span class="zv-required">*</span>
-      </span>
+    <label class="zv-field wide zv-supplier-section">
+      Linked Suppliers <span class="zv-required">*</span>
 
-      <p class="zv-help">
-        Select at least one supplier for this product.
-        Multiple factories can be linked to one product.
-      </p>
+      <select
+        id="product-supplier-select"
+        name="supplier_ids"
+        multiple
+        size="${Math.min(Math.max(suppliers.length, 3), 7)}"
+        required
+        ${suppliers.length ? "" : "disabled"}
+      >
+        ${suppliers.map(supplier => `
+          <option
+            value="${escapeHTML(supplier.id)}"
+            ${selectedSupplierIds.has(supplier.id) ? "selected" : ""}
+          >
+            ${escapeHTML(supplier.name)}
+            — ${escapeHTML(supplier.country || "Country not specified")}
+            (${escapeHTML(supplier.status || "potential")})
+          </option>
+        `).join("")}
+      </select>
 
-      <div class="zv-supplier-list">
-        ${
-          suppliers.length
-            ? suppliers.map(supplier => `
-                <label class="zv-supplier-option">
-                  <input
-                    type="checkbox"
-                    name="supplier_ids"
-                    value="${escapeHTML(supplier.id)}"
-                    ${selectedSupplierIds.has(supplier.id) ? "checked" : ""}
-                  >
+      <small class="zv-help">
+        Hold Ctrl (Windows) or Command (Mac) to select multiple suppliers.
+        At least one supplier is required.
+      </small>
 
-                  <span class="zv-supplier-info">
-                    <strong>${escapeHTML(supplier.name)}</strong>
-
-                    <small>
-                      ${escapeHTML(supplier.country || "Country not specified")}
-                      ·
-                      ${escapeHTML(supplier.status || "potential")}
-                    </small>
-                  </span>
-                </label>
-              `).join("")
-            : `
-              <div class="zv-supplier-empty">
-                No suppliers available.
-                Please add a supplier in the Suppliers module first.
-              </div>
-            `
-        }
-      </div>
-    </div>
+      ${
+        suppliers.length
+          ? ""
+          : `<small class="zv-help">No suppliers available. Add a supplier first.</small>`
+      }
+    </label>
   ` : "";
 
-  /* Product images. */
   const imageHTML = isProduct ? `
     <div class="zv-field wide">
       <span>Product images</span>
@@ -1171,22 +1164,14 @@ async function openModuleEditor(module, row) {
       >
 
       <p class="zv-help">
-        JPG, PNG, WEBP, GIF or AVIF.
-        Maximum 6 MB per image.
+        JPG, PNG, WEBP, GIF or AVIF. Maximum 6 MB per image.
         Existing images remain unless removed below.
       </p>
 
-      <div
-        id="product-image-list"
-        class="zv-image-list"
-      >
+      <div id="product-image-list" class="zv-image-list">
         ${images.map((url, index) => `
           <div class="zv-image-thumb">
-            <img
-              src="${escapeHTML(url)}"
-              alt="Product image ${index + 1}"
-            >
-
+            <img src="${escapeHTML(url)}" alt="Product image ${index + 1}">
             <button
               type="button"
               data-remove-image="${index}"
@@ -1210,10 +1195,7 @@ async function openModuleEditor(module, row) {
     wide: isProduct,
 
     body: `
-      <form
-        id="module-editor-form"
-        class="zv-form-grid"
-      >
+      <form id="module-editor-form" class="zv-form-grid">
         ${fieldsHTML}
         ${supplierHTML}
         ${imageHTML}
@@ -1221,11 +1203,9 @@ async function openModuleEditor(module, row) {
     `,
 
     footer: `
-      <button
-        class="zv-btn zv-btn-ghost"
-        id="editor-cancel"
-        type="button"
-      >Cancel</button>
+      <button class="zv-btn zv-btn-ghost" id="editor-cancel" type="button">
+        Cancel
+      </button>
 
       <div class="zv-modal-foot-right">
         <button
@@ -1242,46 +1222,34 @@ async function openModuleEditor(module, row) {
   const imageList = $("#product-image-list", editor.root);
   const saveButton = $("#editor-save", editor.root);
 
-  /* Remove product image. */
   if (isProduct) {
     imageList?.addEventListener("click", event => {
       const removeButton = event.target.closest("[data-remove-image]");
-
       if (!removeButton) return;
 
-      images.splice(
-        Number(removeButton.dataset.removeImage),
-        1
-      );
-
+      images.splice(Number(removeButton.dataset.removeImage), 1);
       renderImageThumbs(imageList, images);
     });
   }
 
   $("#editor-cancel", editor.root).addEventListener("click", editor.close);
 
-  /* Save form. */
   form.addEventListener("submit", async event => {
     event.preventDefault();
-
     if (isSaving) return;
 
+    const supplierSelect = $("#product-supplier-select", form);
+
     const selectedIds = isProduct
-      ? $$('input[name="supplier_ids"]:checked', form)
-          .map(input => input.value)
+      ? [...(supplierSelect?.selectedOptions || [])].map(option => option.value)
       : [];
 
     if (isProduct && selectedIds.length === 0) {
-      showToast(
-        "Please select at least one supplier.",
-        true
-      );
-
+      showToast("Please select at least one supplier.", true);
       return;
     }
 
     isSaving = true;
-
     setButtonBusy(saveButton, true);
 
     let productSaved = false;
@@ -1294,20 +1262,13 @@ async function openModuleEditor(module, row) {
         if (type === "checkbox") {
           payload[name] = values.get(name) === "on";
         } else {
-          payload[name] =
-            String(values.get(name) ?? "").trim() || null;
+          payload[name] = String(values.get(name) ?? "").trim() || null;
         }
       });
 
-      /* Product-specific fields. */
       if (isProduct) {
-        if (!payload.slug) {
-          payload.slug = slugify(payload.name);
-        }
-
-        if (!payload.slug) {
-          throw new Error("A valid product slug is required.");
-        }
+        if (!payload.slug) payload.slug = slugify(payload.name);
+        if (!payload.slug) throw new Error("A valid product slug is required.");
 
         payload.images = images;
 
@@ -1317,25 +1278,17 @@ async function openModuleEditor(module, row) {
 
         for (const file of files) {
           if (!ALLOWED_IMAGE_MIME.has(file.type)) {
-            throw new Error(
-              `Unsupported image format: ${file.name}`
-            );
+            throw new Error(`Unsupported image format: ${file.name}`);
           }
 
           if (file.size > MAX_IMAGE_BYTES) {
-            throw new Error(
-              `${file.name} exceeds the 6 MB limit.`
-            );
+            throw new Error(`${file.name} exceeds the 6 MB limit.`);
           }
         }
 
         if (files.length) {
           const uploaded = await uploadProductImages(files);
-
-          payload.images = [
-            ...images,
-            ...uploaded
-          ];
+          payload.images = [...images, ...uploaded];
         }
       }
 
@@ -1345,7 +1298,6 @@ async function openModuleEditor(module, row) {
 
       let savedProductId = row?.id || null;
 
-      /* Update existing record. */
       if (row) {
         payload.updated_at = new Date().toISOString();
 
@@ -1356,18 +1308,12 @@ async function openModuleEditor(module, row) {
 
         if (error) throw error;
 
-        if (isProduct) {
-          productSaved = true;
-        }
+        if (isProduct) productSaved = true;
 
       } else {
-        let query = sb
-          .from(module)
-          .insert(payload);
+        let query = sb.from(module).insert(payload);
 
-        if (isProduct) {
-          query = query.select("id").single();
-        }
+        if (isProduct) query = query.select("id").single();
 
         const { data, error } = await query;
 
@@ -1379,50 +1325,29 @@ async function openModuleEditor(module, row) {
         }
       }
 
-      /* Synchronise supplier relationships. */
       if (isProduct) {
         try {
-          await syncProductSuppliers(
-            savedProductId,
-            selectedIds
-          );
-
+          await syncProductSuppliers(savedProductId, selectedIds);
         } catch (supplierError) {
-          console.error(
-            "Supplier relationship save error:",
-            supplierError
-          );
-
           throw new Error(
-            `The product was saved, but its supplier links could not be fully updated. ${supplierError.message || ""} Please reopen the product and check its supplier selections before continuing.`
+            `Product saved, but supplier links were not fully updated. ${supplierError.message || ""} Reopen the product and check supplier selections.`
           );
         }
       }
 
       isSaving = false;
-
       editor.close();
 
-      showToast(
-        row
-          ? "Record updated."
-          : "Record created."
-      );
-
+      showToast(row ? "Record updated." : "Record created.");
       await navigateTo(module);
 
     } catch (error) {
       console.error("Save record error:", error);
 
-      showToast(
-        error.message || "Unable to save record.",
-        true
-      );
+      showToast(error.message || "Unable to save record.", true);
 
       if (productSaved) {
-        console.warn(
-          "The product record exists. Check supplier links before retrying."
-        );
+        console.warn("The product record exists. Check supplier links before retrying.");
       }
 
     } finally {
@@ -1436,7 +1361,753 @@ async function openModuleEditor(module, row) {
 }
 
 /* ========================================
-   13. DELETE RECORD
+   13. DOCUMENTS - CUSTOMER OPTIONS
+======================================== */
+
+async function loadDocumentCustomers() {
+  const { data, error } = await sb
+    .from("customers")
+    .select("id,name,company_name,country,email")
+    .order("name", { ascending: true })
+    .limit(1000);
+
+  if (error) throw error;
+
+  return data || [];
+}
+
+function customerOptionLabel(customer) {
+  const company = customer.company_name
+    ? ` — ${customer.company_name}`
+    : "";
+
+  const country = customer.country
+    ? ` (${customer.country})`
+    : "";
+
+  return `${customer.name || ""}${company}${country}`;
+}
+
+/* ========================================
+   14. DOCUMENTS - LIST
+======================================== */
+
+async function renderDocuments(area) {
+  const { data, error } = await sb
+    .from("documents")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(500);
+
+  if (error) throw error;
+
+  activeRows = data || [];
+
+  const config = MODULES.documents;
+
+  const headers = config.columns
+    .map(key => `<th>${escapeHTML(key.replaceAll("_", " "))}</th>`)
+    .join("");
+
+  area.innerHTML = `
+    <div class="zv-page-intro">
+      <div>
+        <h2>Documents</h2>
+        <p>Manage quotations, invoices, packing lists and sales contracts.</p>
+      </div>
+
+      <div class="zv-toolbar">
+        <input
+          id="document-search"
+          type="search"
+          placeholder="Search documents…"
+        >
+
+        <button
+          class="zv-btn zv-btn-primary"
+          id="add-document"
+          type="button"
+        >＋ Create Document</button>
+      </div>
+    </div>
+
+    <div class="zv-panel">
+      <div class="zv-panel-head">
+        <div>
+          <h3>${activeRows.length} documents</h3>
+          <p>Document numbers are generated automatically by the database.</p>
+        </div>
+      </div>
+
+      <div class="zv-table-wrap">
+        <table class="zv-table">
+          <thead><tr>${headers}<th>Actions</th></tr></thead>
+          <tbody id="document-rows">
+            ${renderModuleRows(activeRows, config, "documents")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  $("#add-document", area).addEventListener("click", () => {
+    openDocumentEditor(null);
+  });
+
+  $("#document-search", area).addEventListener("input", event => {
+    const term = event.target.value.trim().toLowerCase();
+
+    const filtered = activeRows.filter(row =>
+      Object.values(row).some(value =>
+        String(value ?? "").toLowerCase().includes(term)
+      )
+    );
+
+    $("#document-rows", area).innerHTML =
+      renderModuleRows(filtered, config, "documents");
+  });
+
+  $("#document-rows", area).addEventListener("click", event => {
+    handleTableAction(event, "documents");
+  });
+}
+
+/* ========================================
+   15. DOCUMENTS - EDITOR
+======================================== */
+
+async function openDocumentEditor(row) {
+  let customers = [];
+
+  try {
+    customers = await loadDocumentCustomers();
+  } catch (error) {
+    showToast(error.message || "Unable to load customers.", true);
+    return;
+  }
+
+  const isEditing = Boolean(row);
+
+  const buyerInfo = safeJSON(row?.buyer_info, {});
+  const sellerInfo = safeJSON(row?.seller_info, {});
+  const shippingInfo = safeJSON(row?.shipping_info, {});
+  const items = safeJSON(row?.items, []);
+  const extraData = safeJSON(row?.extra_data, {});
+
+  const editor = openModal({
+    title: isEditing ? "Edit Document" : "Create Document",
+    subtitle: isEditing
+      ? "Update document details. Document number, type and issue date are locked."
+      : "Choose a document type and complete the information.",
+    wide: true,
+
+    body: `
+      <form id="document-editor-form" class="zv-form-grid">
+
+        <label class="zv-field">
+          Document Type
+          <select name="document_type" ${isEditing ? "disabled" : "required"}>
+            ${Object.entries(DOCUMENT_TYPES).map(([code, label]) => `
+              <option
+                value="${code}"
+                ${row?.document_type === code ? "selected" : ""}
+              >${code} — ${label}</option>
+            `).join("")}
+          </select>
+        </label>
+
+        <label class="zv-field">
+          Document Title
+          <input
+            name="document_title"
+            type="text"
+            value="${escapeHTML(row?.document_title || "")}"
+            placeholder="Default title will be used if empty"
+          >
+        </label>
+
+        ${
+          isEditing
+            ? `
+              <label class="zv-field">
+                Document Number
+                <input value="${escapeHTML(row.document_no || "")}" disabled>
+              </label>
+            `
+            : ""
+        }
+
+        <label class="zv-field">
+          Customer
+          <select name="customer_id">
+            <option value="">Select customer</option>
+            ${customers.map(customer => `
+              <option
+                value="${escapeHTML(customer.id)}"
+                ${row?.customer_id === customer.id ? "selected" : ""}
+              >${escapeHTML(customerOptionLabel(customer))}</option>
+            `).join("")}
+          </select>
+        </label>
+
+        <label class="zv-field">
+          Customer Name (document display)
+          <input
+            name="customer_name"
+            type="text"
+            value="${escapeHTML(row?.customer_name || "")}"
+            placeholder="Buyer / company name"
+          >
+        </label>
+
+        <label class="zv-field">
+          Document Date
+          <input
+            name="document_date"
+            type="date"
+            value="${dateInputValue(row?.document_date)}"
+            ${isEditing ? "disabled" : "required"}
+          >
+        </label>
+
+        <label class="zv-field">
+          Valid Until
+          <input
+            name="valid_until"
+            type="date"
+            value="${escapeHTML(row?.valid_until || "")}"
+          >
+        </label>
+
+        <label class="zv-field">
+          Due Date
+          <input
+            name="due_date"
+            type="date"
+            value="${escapeHTML(row?.due_date || "")}"
+          >
+        </label>
+
+        <label class="zv-field">
+          Currency
+          <select name="currency">
+            ${CURRENCIES.map(currency => `
+              <option
+                value="${currency}"
+                ${(row?.currency || "USD") === currency ? "selected" : ""}
+              >${currency}</option>
+            `).join("")}
+          </select>
+        </label>
+
+        <label class="zv-field">
+          Status
+          <select name="status">
+            ${DOCUMENT_STATUSES.map(status => `
+              <option
+                value="${status}"
+                ${(row?.status || "Draft") === status ? "selected" : ""}
+              >${status}</option>
+            `).join("")}
+          </select>
+        </label>
+
+        <label class="zv-field">
+          Subtotal
+          <input name="subtotal" type="number" step="0.01" min="0"
+            value="${escapeHTML(row?.subtotal ?? 0)}">
+        </label>
+
+        <label class="zv-field">
+          Discount
+          <input name="discount" type="number" step="0.01" min="0"
+            value="${escapeHTML(row?.discount ?? 0)}">
+        </label>
+
+        <label class="zv-field">
+          Shipping
+          <input name="shipping" type="number" step="0.01" min="0"
+            value="${escapeHTML(row?.shipping ?? 0)}">
+        </label>
+
+        <label class="zv-field">
+          Other Charges
+          <input name="other_charges" type="number" step="0.01" min="0"
+            value="${escapeHTML(row?.other_charges ?? 0)}">
+        </label>
+
+        <label class="zv-field">
+          Total
+          <input name="total" id="document-total" type="number" step="0.01"
+            value="${escapeHTML(row?.total ?? 0)}" readonly>
+        </label>
+
+        <label class="zv-field">
+          Payment Terms
+          <input name="payment_terms"
+            value="${escapeHTML(row?.payment_terms || "")}">
+        </label>
+
+        <label class="zv-field">
+          Incoterms
+          <input name="incoterms"
+            value="${escapeHTML(row?.incoterms || "")}"
+            placeholder="EXW / FOB / CIF / DAP…">
+        </label>
+
+        <label class="zv-field">
+          Port of Loading
+          <input name="port_of_loading"
+            value="${escapeHTML(row?.port_of_loading || "")}">
+        </label>
+
+        <label class="zv-field">
+          Destination
+          <input name="destination"
+            value="${escapeHTML(row?.destination || "")}">
+        </label>
+
+        <label class="zv-field wide">
+          Seller Information (JSON)
+          <textarea name="seller_info" rows="5">${escapeHTML(jsonText(sellerInfo))}</textarea>
+        </label>
+
+        <label class="zv-field wide">
+          Buyer Information (JSON)
+          <textarea name="buyer_info" rows="5">${escapeHTML(jsonText(buyerInfo))}</textarea>
+        </label>
+
+        <label class="zv-field wide">
+          Shipping Information (JSON)
+          <textarea name="shipping_info" rows="5">${escapeHTML(jsonText(shippingInfo))}</textarea>
+        </label>
+
+        <label class="zv-field wide">
+          Product Items (JSON)
+          <textarea name="items" rows="9">${escapeHTML(jsonText(items))}</textarea>
+          <small class="zv-help">
+            Enter a JSON array. Example:
+            [{"name":"Hiking Backpack","quantity":10,"unit_price":12.5,"amount":125}]
+          </small>
+        </label>
+
+        <label class="zv-field wide">
+          Additional Information (JSON)
+          <textarea name="extra_data" rows="5">${escapeHTML(jsonText(extraData))}</textarea>
+          <small class="zv-help">
+            Use this field for document-specific information, such as packing details,
+            invoice references or contract terms.
+          </small>
+        </label>
+
+        <label class="zv-field wide">
+          Remarks
+          <textarea name="remarks" rows="3">${escapeHTML(row?.remarks || "")}</textarea>
+        </label>
+
+      </form>
+    `,
+
+    footer: `
+      <button class="zv-btn zv-btn-ghost" id="document-cancel" type="button">
+        Cancel
+      </button>
+
+      <div class="zv-modal-foot-right">
+        ${
+          isEditing
+            ? `
+              <button class="zv-btn zv-btn-ghost" id="document-export-xlsx" type="button">
+                Export Excel
+              </button>
+              <button class="zv-btn zv-btn-ghost" id="document-export-pdf" type="button">
+                Export PDF
+              </button>
+            `
+            : ""
+        }
+
+        <button
+          class="zv-btn zv-btn-primary"
+          id="document-save"
+          type="submit"
+          form="document-editor-form"
+        >Save Document</button>
+      </div>
+    `
+  });
+
+  const form = $("#document-editor-form", editor.root);
+  const saveButton = $("#document-save", editor.root);
+
+  $("#document-cancel", editor.root).addEventListener("click", editor.close);
+
+  function updateDocumentTotal() {
+    const subtotal = parseNumber(form.elements.subtotal.value);
+    const discount = parseNumber(form.elements.discount.value);
+    const shipping = parseNumber(form.elements.shipping.value);
+    const other = parseNumber(form.elements.other_charges.value);
+
+    form.elements.total.value = (
+      subtotal - discount + shipping + other
+    ).toFixed(2);
+  }
+
+  [
+    "subtotal",
+    "discount",
+    "shipping",
+    "other_charges"
+  ].forEach(name => {
+    form.elements[name].addEventListener("input", updateDocumentTotal);
+  });
+
+  const customerSelect = form.elements.customer_id;
+
+  customerSelect.addEventListener("change", () => {
+    const customer = customers.find(item => item.id === customerSelect.value);
+    if (!customer) return;
+
+    if (!form.elements.customer_name.value.trim()) {
+      form.elements.customer_name.value =
+        customer.company_name || customer.name || "";
+    }
+
+    if (!form.elements.buyer_info.value.trim() || form.elements.buyer_info.value === "{}") {
+      form.elements.buyer_info.value = jsonText({
+        name: customer.name || "",
+        company_name: customer.company_name || "",
+        country: customer.country || "",
+        email: customer.email || ""
+      });
+    }
+  });
+
+  $("#document-export-xlsx", editor.root)?.addEventListener("click", () => {
+    exportDocumentExcel(row);
+  });
+
+  $("#document-export-pdf", editor.root)?.addEventListener("click", () => {
+    exportDocumentPDF(row);
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (isSaving) return;
+
+    isSaving = true;
+    setButtonBusy(saveButton, true, "Saving…");
+
+    try {
+      const values = new FormData(form);
+
+      const parseJSONField = (name, fallback) => {
+        const raw = String(values.get(name) || "").trim();
+        if (!raw) return fallback;
+
+        try {
+          return JSON.parse(raw);
+        } catch {
+          throw new Error(`${name.replaceAll("_", " ")} must contain valid JSON.`);
+        }
+      };
+
+      const selectedCustomerId = String(values.get("customer_id") || "") || null;
+      const selectedCustomer = customers.find(item => item.id === selectedCustomerId);
+
+      const customerName = String(values.get("customer_name") || "").trim()
+        || (selectedCustomer
+          ? selectedCustomer.company_name || selectedCustomer.name
+          : null);
+
+      const subtotal = parseNumber(values.get("subtotal"));
+      const discount = parseNumber(values.get("discount"));
+      const shipping = parseNumber(values.get("shipping"));
+      const otherCharges = parseNumber(values.get("other_charges"));
+
+      const payload = {
+        customer_id: selectedCustomerId,
+        customer_name: customerName,
+        document_title: String(values.get("document_title") || "").trim() || null,
+        currency: String(values.get("currency") || "USD"),
+        status: String(values.get("status") || "Draft"),
+        subtotal,
+        discount,
+        shipping,
+        other_charges: otherCharges,
+        total: subtotal - discount + shipping + otherCharges,
+        valid_until: String(values.get("valid_until") || "") || null,
+        due_date: String(values.get("due_date") || "") || null,
+        payment_terms: String(values.get("payment_terms") || "").trim() || null,
+        incoterms: String(values.get("incoterms") || "").trim() || null,
+        port_of_loading: String(values.get("port_of_loading") || "").trim() || null,
+        destination: String(values.get("destination") || "").trim() || null,
+        seller_info: parseJSONField("seller_info", {}),
+        buyer_info: parseJSONField("buyer_info", {}),
+        shipping_info: parseJSONField("shipping_info", {}),
+        items: parseJSONField("items", []),
+        extra_data: parseJSONField("extra_data", {}),
+        remarks: String(values.get("remarks") || "").trim() || null,
+        updated_at: new Date().toISOString()
+      };
+
+      if (!Array.isArray(payload.items)) {
+        throw new Error("Product Items must be a JSON array.");
+      }
+
+      if (row) {
+        /*
+          Do not send document_type, document_date, document_no,
+          document_group_id or related_document_id.
+          The database trigger locks these values after creation.
+        */
+        const { error } = await sb
+          .from("documents")
+          .update(payload)
+          .eq("id", row.id);
+
+        if (error) throw error;
+
+      } else {
+        payload.document_type = String(values.get("document_type") || "QUO");
+        payload.document_date = String(values.get("document_date") || dateInputValue());
+
+        const { error } = await sb
+          .from("documents")
+          .insert(payload);
+
+        if (error) throw error;
+      }
+
+      isSaving = false;
+      editor.close();
+
+      showToast(row ? "Document updated." : "Document created.");
+      await navigateTo("documents");
+
+    } catch (error) {
+      console.error("Save document error:", error);
+      showToast(error.message || "Unable to save document.", true);
+
+    } finally {
+      isSaving = false;
+
+      if (document.body.contains(saveButton)) {
+        setButtonBusy(saveButton, false);
+      }
+    }
+  });
+}
+
+/* ========================================
+   16. DOCUMENTS - EXCEL EXPORT
+======================================== */
+
+async function loadExcelLibrary() {
+  if (window.XLSX) return window.XLSX;
+
+  await new Promise((resolve, reject) => {
+    const existing = document.querySelector(
+      'script[data-zv-xlsx="true"]'
+    );
+
+    if (existing) {
+      existing.addEventListener("load", resolve, { once: true });
+      existing.addEventListener("error", reject, { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+    script.dataset.zvXlsx = "true";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("Unable to load Excel export library."));
+    document.head.append(script);
+  });
+
+  if (!window.XLSX) {
+    throw new Error("Excel export library is unavailable.");
+  }
+
+  return window.XLSX;
+}
+
+function documentExportRows(doc) {
+  const seller = safeJSON(doc.seller_info, {});
+  const buyer = safeJSON(doc.buyer_info, {});
+  const shippingInfo = safeJSON(doc.shipping_info, {});
+  const extra = safeJSON(doc.extra_data, {});
+  const items = safeJSON(doc.items, []);
+
+  const summary = [
+    ["Document Title", doc.document_title || DOCUMENT_TYPES[doc.document_type] || ""],
+    ["Document Number", doc.document_no || ""],
+    ["Document Type", doc.document_type || ""],
+    ["Document Date", doc.document_date || ""],
+    ["Customer", doc.customer_name || ""],
+    ["Currency", doc.currency || "USD"],
+    ["Status", doc.status || ""],
+    ["Valid Until", doc.valid_until || ""],
+    ["Due Date", doc.due_date || ""],
+    ["Subtotal", Number(doc.subtotal || 0)],
+    ["Discount", Number(doc.discount || 0)],
+    ["Shipping", Number(doc.shipping || 0)],
+    ["Other Charges", Number(doc.other_charges || 0)],
+    ["Total", Number(doc.total || 0)],
+    ["Payment Terms", doc.payment_terms || ""],
+    ["Incoterms", doc.incoterms || ""],
+    ["Port of Loading", doc.port_of_loading || ""],
+    ["Destination", doc.destination || ""],
+    ["Remarks", doc.remarks || ""],
+    ["Seller Information", jsonText(seller)],
+    ["Buyer Information", jsonText(buyer)],
+    ["Shipping Information", jsonText(shippingInfo)],
+    ["Additional Information", jsonText(extra)]
+  ];
+
+  return { summary, items };
+}
+
+async function exportDocumentExcel(doc) {
+  try {
+    const XLSX = await loadExcelLibrary();
+    const { summary, items } = documentExportRows(doc);
+
+    const workbook = XLSX.utils.book_new();
+
+    const documentSheet = XLSX.utils.aoa_to_sheet([
+      ["ZEVORA DOCUMENT"],
+      [],
+      ["Field", "Value"],
+      ...summary
+    ]);
+
+    const itemRows = Array.isArray(items) ? items : [];
+
+    const itemSheet = itemRows.length
+      ? XLSX.utils.json_to_sheet(itemRows)
+      : XLSX.utils.aoa_to_sheet([
+          ["No product items"]
+        ]);
+
+    XLSX.utils.book_append_sheet(workbook, documentSheet, "Document");
+    XLSX.utils.book_append_sheet(workbook, itemSheet, "Items");
+
+    const filename = `${doc.document_no || "ZEVORA-Document"}.xlsx`;
+    XLSX.writeFile(workbook, filename);
+
+  } catch (error) {
+    console.error("Excel export error:", error);
+    showToast(error.message || "Excel export failed.", true);
+  }
+}
+
+/* ========================================
+   17. DOCUMENTS - PDF / PRINT EXPORT
+======================================== */
+
+function exportDocumentPDF(doc) {
+  const { summary, items } = documentExportRows(doc);
+
+  const summaryHTML = summary.map(([label, value]) => `
+    <tr>
+      <th>${escapeHTML(label)}</th>
+      <td>${escapeHTML(value)}</td>
+    </tr>
+  `).join("");
+
+  const itemRows = Array.isArray(items) ? items : [];
+
+  const itemKeys = itemRows.length
+    ? [...new Set(itemRows.flatMap(item => Object.keys(item || {})))]
+    : [];
+
+  const itemHTML = itemRows.length
+    ? `
+      <table>
+        <thead>
+          <tr>${itemKeys.map(key => `<th>${escapeHTML(key)}</th>`).join("")}</tr>
+        </thead>
+        <tbody>
+          ${itemRows.map(item => `
+            <tr>
+              ${itemKeys.map(key => `<td>${escapeHTML(item?.[key] ?? "")}</td>`).join("")}
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `
+    : "<p>No product items.</p>";
+
+  const printWindow = window.open("", "_blank");
+
+  if (!printWindow) {
+    showToast("Please allow pop-ups to export PDF.", true);
+    return;
+  }
+
+  printWindow.document.write(`
+    <!doctype html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <title>${escapeHTML(doc.document_no || "ZEVORA Document")}</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          color: #263a31;
+          padding: 36px;
+          font-size: 12px;
+        }
+        h1 { font-size: 22px; margin-bottom: 5px; }
+        h2 { font-size: 15px; margin-top: 28px; }
+        p { color: #64746c; }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 12px;
+        }
+        th, td {
+          border: 1px solid #dce5df;
+          padding: 8px;
+          text-align: left;
+          vertical-align: top;
+          word-break: break-word;
+        }
+        th { background: #f1f6f2; }
+        .brand {
+          color: #4f8f78;
+          letter-spacing: 3px;
+          font-weight: 700;
+        }
+        @media print {
+          body { padding: 0; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="brand">ZEVORA CHINA SOURCING</div>
+      <h1>${escapeHTML(doc.document_title || DOCUMENT_TYPES[doc.document_type] || "Document")}</h1>
+      <p>${escapeHTML(doc.document_no || "")}</p>
+
+      <h2>Document Information</h2>
+      <table><tbody>${summaryHTML}</tbody></table>
+
+      <h2>Product Items</h2>
+      ${itemHTML}
+
+      <script>
+        window.onload = () => window.print();
+      <\/script>
+    </body>
+    </html>
+  `);
+
+  printWindow.document.close();
+}
+
+/* ========================================
+   18. DELETE RECORD
 ======================================== */
 
 async function deleteRecord(table, row) {
@@ -1455,27 +2126,19 @@ async function deleteRecord(table, row) {
     if (error) throw error;
 
     showToast("Record deleted.");
-
     await navigateTo(table);
 
   } catch (error) {
     console.error("Delete record error:", error);
-
-    showToast(
-      error.message || "Unable to delete record.",
-      true
-    );
+    showToast(error.message || "Unable to delete record.", true);
   }
 }
 
 /* ========================================
-   14. START APPLICATION
+   19. START APPLICATION
 ======================================== */
 
 boot().catch(error => {
   console.error("Admin boot failed:", error);
-
-  setLoginMessage(
-    error.message || "Unable to start the admin application."
-  );
+  setLoginMessage(error.message || "Unable to start the admin application.");
 });
