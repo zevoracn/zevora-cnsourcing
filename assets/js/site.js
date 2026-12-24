@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.56.0";
 
 /* =========================================================
    ZEVORA FRONT-END
-   Public product catalogue + product detail + inquiry form
+   Public product catalogue + product detail + support widget
 ========================================================= */
 
 /* 1. SUPABASE CONFIGURATION */
@@ -71,98 +71,7 @@ function initNavigation() {
   });
 }
 
-/* 5. INQUIRY FORM */
-
-function initInquiryForm() {
-  const form = $("#inquiry-form");
-
-  if (!form) return;
-
-  const message = $("#form-message");
-
-  const button = form.querySelector(
-    'button[type="submit"], button:not([type])'
-  );
-
-  const selectedProduct = sessionStorage.getItem(
-    "zevora-inquiry-product"
-  );
-
-  if (selectedProduct && form.elements.products) {
-    form.elements.products.value = selectedProduct;
-
-    sessionStorage.removeItem("zevora-inquiry-product");
-  }
-
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    if (!form.reportValidity()) return;
-
-    if (!message) return;
-
-    if (
-      !SUPABASE_PUBLISHABLE_KEY ||
-      SUPABASE_PUBLISHABLE_KEY.includes("YOUR_")
-    ) {
-      message.textContent =
-        "Website setup is incomplete. Please configure the Supabase publishable key.";
-
-      message.classList.add("error");
-      return;
-    }
-
-    const payload = Object.fromEntries(
-      new FormData(form).entries()
-    );
-
-    if (button) {
-      button.disabled = true;
-
-      button.dataset.originalText ||= button.textContent;
-
-      button.textContent = "Submitting...";
-    }
-
-    message.classList.remove("error");
-    message.textContent = "";
-
-    try {
-      const { error } = await supabase.functions.invoke(
-        "submit-inquiry",
-        { body: payload }
-      );
-
-      if (error) throw error;
-
-      form.reset();
-
-      message.textContent =
-        "Thank you! Your inquiry has been received. Our team will contact you soon.";
-
-    } catch (error) {
-      console.error(
-        "ZEVORA inquiry submission failed:",
-        error
-      );
-
-      message.textContent =
-        "We couldn't submit your inquiry. Please try again later.";
-
-      message.classList.add("error");
-
-    } finally {
-      if (button) {
-        button.disabled = false;
-
-        button.textContent =
-          button.dataset.originalText || "Submit inquiry ↗";
-      }
-    }
-  });
-}
-
-/* 6. FETCH PUBLISHED PRODUCTS */
+/* 5. FETCH PUBLISHED PRODUCTS */
 
 async function fetchPublishedProducts() {
   const { data, error } = await supabase
@@ -176,7 +85,7 @@ async function fetchPublishedProducts() {
   return Array.isArray(data) ? data : [];
 }
 
-/* 7. PRODUCT IMAGE */
+/* 6. PRODUCT IMAGE */
 
 function getProductImage(product) {
   const images = Array.isArray(product.images)
@@ -188,7 +97,7 @@ function getProductImage(product) {
   ) || "";
 }
 
-/* 8. PRODUCT CARD */
+/* 7. PRODUCT CARD */
 
 function renderProductCard(product) {
   const image = getProductImage(product);
@@ -240,7 +149,7 @@ function renderProductCard(product) {
   `;
 }
 
-/* 9. PRODUCT CATALOGUE */
+/* 8. PRODUCT CATALOGUE */
 
 async function initProductCatalogue() {
   const grid = $("#product-grid");
@@ -353,7 +262,7 @@ async function initProductCatalogue() {
   category?.addEventListener("change", render);
 }
 
-/* 10. PRODUCT INFORMATION FORMATTING */
+/* 9. PRODUCT INFORMATION FORMATTING */
 
 function formatMultiline(value) {
   const lines = safeText(value)
@@ -382,7 +291,7 @@ function formatMultiline(value) {
   `;
 }
 
-/* 11. PRODUCT INFORMATION BLOCK */
+/* 10. PRODUCT INFORMATION BLOCK */
 
 function renderInfoBlock(title, value, icon) {
   if (!safeText(value)) return "";
@@ -403,7 +312,7 @@ function renderInfoBlock(title, value, icon) {
   `;
 }
 
-/* 12. PRODUCT DETAIL LOADING HELPERS */
+/* 11. PRODUCT DETAIL LOADING HELPERS */
 
 function setProductLoading(root) {
   root.classList.remove("is-loaded");
@@ -426,21 +335,18 @@ function finishProductLoading(root) {
   root.setAttribute("aria-busy", "false");
 }
 
-/* 13. PRODUCT DETAIL PAGE */
+/* 12. PRODUCT DETAIL PAGE */
 
 async function initProductDetail() {
   const root = $("#product-detail");
 
   if (!root) return;
 
-  /* Always show loading before requesting product data */
   setProductLoading(root);
 
   const productId = new URLSearchParams(
     window.location.search
   ).get("id");
-
-  /* Missing product ID */
 
   if (!productId) {
     root.innerHTML = `
@@ -464,8 +370,6 @@ async function initProductDetail() {
   }
 
   try {
-    /* Fetch product */
-
     const { data: product, error } = await supabase
       .from("products")
       .select(`
@@ -485,8 +389,6 @@ async function initProductDetail() {
       .maybeSingle();
 
     if (error) throw error;
-
-    /* Product unavailable */
 
     if (!product) {
       root.innerHTML = `
@@ -639,10 +541,10 @@ async function initProductDetail() {
 
           <a
             class="button button-orange detail-inquiry"
-            href="index.html#contact"
-            data-inquiry-product="${escapeHTML(product.name)}">
+            href="#"
+            data-open-support-chat>
 
-            Inquire About This Product ↗
+            Contact Us ↗
 
           </a>
 
@@ -656,8 +558,6 @@ async function initProductDetail() {
       </div>
     `;
 
-    /* Reveal content only after complete rendering */
-
     finishProductLoading(root);
 
     /* Main image switching */
@@ -665,9 +565,7 @@ async function initProductDetail() {
     const main = $("#detail-main-image", root);
 
     root.querySelectorAll(".detail-thumbnail").forEach(button => {
-
       button.addEventListener("click", () => {
-
         const index = Number(button.dataset.imageIndex);
 
         if (!main || !images[index]) return;
@@ -680,26 +578,10 @@ async function initProductDetail() {
             item === button
           );
         });
-
       });
-
-    });
-
-    /* Save selected product for inquiry form */
-
-    root.querySelector(
-      "[data-inquiry-product]"
-    )?.addEventListener("click", () => {
-
-      sessionStorage.setItem(
-        "zevora-inquiry-product",
-        product.name
-      );
-
     });
 
   } catch (error) {
-
     console.error(
       "ZEVORA product detail loading failed:",
       error
@@ -728,7 +610,7 @@ async function initProductDetail() {
   }
 }
 
-/* 14. CUSTOMER SUPPORT MESSAGE WIDGET */
+/* 13. CUSTOMER SUPPORT MESSAGE WIDGET */
 
 function initSupportChatWidget() {
   if (document.getElementById("zv-support-widget")) return;
@@ -832,15 +714,46 @@ function initSupportChatWidget() {
   function setOpen(open) {
     widget.classList.toggle("is-open", open);
     toggle.setAttribute("aria-expanded", String(open));
+
+    if (open) {
+      const firstInput = form.querySelector('input[name="name"]');
+
+      window.setTimeout(() => {
+        firstInput?.focus();
+      }, 100);
+    }
   }
+
+  /* Floating launcher */
 
   toggle.addEventListener("click", () => {
     setOpen(!widget.classList.contains("is-open"));
   });
 
+  /* Close button */
+
   close.addEventListener("click", () => {
     setOpen(false);
   });
+
+  /* Public function for other page elements */
+
+  window.openZevoraSupportChat = function () {
+    setOpen(true);
+  };
+
+  /* Universal Contact Us click handler */
+
+  document.addEventListener("click", event => {
+    const trigger = event.target.closest("[data-open-support-chat]");
+
+    if (!trigger) return;
+
+    event.preventDefault();
+    setOpen(true);
+  });
+
+  /* Submit support message */
 
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -892,13 +805,11 @@ function initSupportChatWidget() {
   });
 }
 
-/* 15. INITIALIZE WEBSITE */
+/* 14. INITIALIZE WEBSITE */
 
 setYear();
 
 initNavigation();
-
-initInquiryForm();
 
 initProductCatalogue();
 
